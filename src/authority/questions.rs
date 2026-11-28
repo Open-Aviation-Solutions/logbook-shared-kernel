@@ -415,6 +415,18 @@ pub enum Condition {
     /// least `n`. A missing answer, or one that is not a count, does not
     /// meet it. Only the answer to an earlier question that applies counts.
     CountAtLeast { key: &'static str, n: u64 },
+    /// The answer stored under `key` is a list of the items of an
+    /// [`Answer::Choices`] that includes one of this `kind` (a
+    /// [`ChoiceKind`]'s `value`) and, where `value` is given, of that
+    /// choice's `value` too. A missing answer, or one that is not such a
+    /// list, does not meet it, and nor does one with an item that is not of
+    /// the shape an item is stored in. Only the answer to an earlier
+    /// question that applies counts.
+    Chosen {
+        key: &'static str,
+        kind: &'static str,
+        value: Option<&'static str>,
+    },
     /// Every one of these. With none, it always holds.
     All(Vec<Condition>),
     /// Any one of these. With none, it never holds.
@@ -445,6 +457,22 @@ impl Condition {
                 .filter(|value| Answer::Count.accepts(value))
                 .and_then(Value::as_u64)
                 .is_some_and(|count| count >= *n),
+            Self::Chosen { key, kind, value } => {
+                let items = answer(key).and_then(Value::as_array);
+                let chosen: Option<Vec<(&str, &str)>> = items.and_then(|items| {
+                    items
+                        .iter()
+                        .map(|item| {
+                            Answer::kinded_choice(item).map(|(kind, value, _)| (kind, value))
+                        })
+                        .collect()
+                });
+                chosen.is_some_and(|chosen| {
+                    chosen.iter().any(|&(chosen_kind, chosen_value)| {
+                        chosen_kind == *kind && value.is_none_or(|value| chosen_value == value)
+                    })
+                })
+            }
             Self::All(conditions) => conditions
                 .iter()
                 .all(|condition| condition.holds(record, answer)),
