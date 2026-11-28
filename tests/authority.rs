@@ -12,9 +12,9 @@ use icao_shared_kernel::{Capacity, MinimumAges};
 use logbook_shared_kernel::{
     run, AircraftCharacteristic, AircraftDescription, AuthorityId, AuthoritySpecificInformation,
     AuthorityTotal, Classification, CurrencyResult, DateRange, Entry, EntryAccumulator, EventsNoun,
-    LicenceTitleTerm, LicensingAuthority, Logbook, Measure, MigrationRefused, Problem, Questions,
-    Record, Requirement, RequirementId, RequirementKind, RequirementSet, Subject, Term, TermId,
-    Total,
+    LicenceTitleTerm, LicensingAuthority, Logbook, Measure, MigrationRefused, Privilege, Problem,
+    Questions, Record, Requirement, RequirementId, RequirementKind, RequirementSet, Subject, Term,
+    TermId, Total,
 };
 use time::Date;
 
@@ -61,6 +61,10 @@ impl LicensingAuthority for FlightsOnly {
 
     /// None apply: it issues nothing a pilot could hold.
     fn requirements_for(&self, _: &BTreeSet<TermId>) -> Vec<Requirement> {
+        Vec::new()
+    }
+
+    fn privileges_for(&self, _: &BTreeSet<TermId>) -> Vec<Privilege> {
         Vec::new()
     }
 

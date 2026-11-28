@@ -27,8 +27,9 @@ pub use authority::{
     Classification, Condition, Contribution, CurrencyCheck, CurrencyResult, DateRange,
     EntryAccumulator, EventWindow, EventsNoun, Expiry, Grant, HeldLicenceTitle, LicenceProblem,
     LicenceProblemAt, LicenceTitleId, LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority,
-    Measure, MigrationRefused, Problem, ProblemAt, ProblemKind, Question, Questions, Requirement,
-    RequirementId, RequirementKind, RequirementSet, Term, TermId, Total,
+    Measure, MigrationRefused, Privilege, PrivilegeId, PrivilegePart, Problem, ProblemAt,
+    ProblemKind, Question, Questions, Requirement, RequirementId, RequirementKind, RequirementSet,
+    Term, TermId, Total,
 };
 
 pub use entry::{

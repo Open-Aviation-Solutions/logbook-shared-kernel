@@ -221,6 +221,34 @@ pub trait LicensingAuthority {
     /// at all, never with some of its members.
     fn requirements_for(&self, held: &BTreeSet<TermId>) -> Vec<Requirement>;
 
+    /// The privileges a pilot who holds `held` may exercise while every
+    /// requirement each part rests on is met, in the authority's order.
+    /// `held` as for [`requirements_for`](LicensingAuthority::requirements_for).
+    ///
+    /// A privilege, in the word of Annex 1 (1.2.3, and its definition of a
+    /// rating) and of each State's rules, is what a licence or a rating
+    /// entitles its holder to do. Which privileges a licence and its ratings
+    /// carry, and which requirements each rests on, is the authority's own
+    /// knowledge: the host does not work it out from requirement ids or
+    /// regulations. The authority gives no status: the host works out each
+    /// part's from the [`CurrencyResult`]s it has, a part being allowed while
+    /// all its requirements are current, through the earliest of their
+    /// `current_through` dates.
+    ///
+    /// A privilege listed is what the records show, not an authorisation to
+    /// fly: the pilot remains responsible for checking all requirements for
+    /// their particular flight. A privilege also assumes that the licence can
+    /// be exercised (a medical certificate as the authority requires, no
+    /// suspension), which this crate knows nothing of and does not check, so
+    /// the host shows it apart.
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// every id in a part's `rests_on` is one of `requirements_for(held)`;
+    /// every requirement in `requirements_for(held)` is in at least one part,
+    /// so nothing the host checks drops off the privileges; every privilege
+    /// has at least one part; and nothing held answers none.
+    fn privileges_for(&self, held: &BTreeSet<TermId>) -> Vec<Privilege>;
+
     /// Each requirement's result on a day.
     fn currency(&self, as_of: Date, logbook: &Logbook) -> Vec<(RequirementId, CurrencyResult)>;
 
@@ -421,6 +449,94 @@ impl Requirement {
         Self {
             set: Some(set),
             ..self
+        }
+    }
+}
+
+/// Identifies a privilege. The authority's, stable and opaque, so that a host
+/// can keep a privilege's card expanded when it draws the privileges again.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct PrivilegeId(String);
+
+impl PrivilegeId {
+    pub fn new(id: impl Into<String>) -> Self {
+        Self(id.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// What a licence and its ratings entitle a pilot to do in one category or
+/// class of aircraft, in the authority's words, split into the parts a host
+/// shows as rows of one card. See
+/// [`privileges_for`](LicensingAuthority::privileges_for).
+///
+/// Non-exhaustive, and built with [`Privilege::new`], so that a field added
+/// later is not a breaking change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Privilege {
+    pub id: PrivilegeId,
+    /// Its name, in the authority's words: "Day VFR" or "IFR", say. A string
+    /// and not an enum, as flight rules do not make an enum that holds across
+    /// authorities (night VFR is a rating in Australia, and is not one under
+    /// the FAA's).
+    pub name: String,
+    /// The authority's term for the category or class of aircraft it is
+    /// exercised in, apart from `name` so that a host shows a title and a
+    /// subtitle without splitting a string, and can match the privilege to
+    /// the hours in that category or class by its id.
+    pub aircraft: Term,
+    /// Its parts, at least one.
+    pub parts: Vec<PrivilegePart>,
+}
+
+impl Privilege {
+    pub fn new(
+        id: PrivilegeId,
+        name: impl Into<String>,
+        aircraft: Term,
+        parts: Vec<PrivilegePart>,
+    ) -> Self {
+        Self {
+            id,
+            name: name.into(),
+            aircraft,
+            parts,
+        }
+    }
+}
+
+/// One part of a [`Privilege`], a row on its card: "As pilot in command" or
+/// "With a passenger", say.
+///
+/// A part rests on all of its requirements. One that several parts rest on is
+/// repeated in each, so each part's status stands alone; a privilege rests on
+/// the union of its parts' lists, in order. Alternatives that meet a
+/// requirement (an instrument proficiency check in place of a flight review,
+/// say) are the requirement's own business, in its
+/// [`currency`](LicensingAuthority::currency).
+///
+/// Non-exhaustive, and built with [`PrivilegePart::new`], so that a field
+/// added later is not a breaking change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct PrivilegePart {
+    /// Its name, in the authority's words.
+    pub name: String,
+    /// Every requirement it rests on: all of them, each one of
+    /// [`requirements_for`](LicensingAuthority::requirements_for) for what is
+    /// held. An empty list means nothing recorded lapses it.
+    pub rests_on: Vec<RequirementId>,
+}
+
+impl PrivilegePart {
+    pub fn new(name: impl Into<String>, rests_on: Vec<RequirementId>) -> Self {
+        Self {
+            name: name.into(),
+            rests_on,
         }
     }
 }
