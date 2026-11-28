@@ -229,18 +229,19 @@ pub trait LicensingAuthority {
     /// `held` as for [`requirements_for`](LicensingAuthority::requirements_for).
     ///
     /// A privilege, in the word of Annex 1 (1.2.3, and its definition of a
-    /// rating) and of each State's rules, is what a licence or a rating
-    /// entitles its holder to do. Which privileges a licence and its ratings
+    /// rating) and of CASR Part 61 (reg 61.505's heading, for one), is what a
+    /// licence or a rating entitles its holder to do. Which privileges a licence and its ratings
     /// carry, and which requirements each rests on, is the authority's own
     /// knowledge: the host does not work it out from requirement ids or
     /// regulations. The authority gives no status: the host works out each
     /// part's from the [`CurrencyResult`]s it has, a part being allowed while
     /// all its requirements are current, through the earliest of their
-    /// `current_through` dates.
+    /// [`CurrencyResult::current_through`] dates ([`Expiry::Never`] counting
+    /// as later than any date).
     ///
-    /// A privilege listed is what the records show, not an authorisation to
-    /// fly: the pilot remains responsible for checking all requirements for
-    /// their particular flight. A privilege also assumes that the licence can
+    /// Listing a privilege here does not authorise a flight: it is what the
+    /// records show, and the pilot remains responsible for checking all
+    /// requirements for their particular flight. A privilege also assumes that the licence can
     /// be exercised (a medical certificate as the authority requires, no
     /// suspension), which this crate knows nothing of and does not check, so
     /// the host shows it apart.
@@ -249,7 +250,8 @@ pub trait LicensingAuthority {
     /// every id in a part's `rests_on` is one of `requirements_for(held)`;
     /// every requirement in `requirements_for(held)` is in at least one part,
     /// so nothing the host checks drops off the privileges; every privilege
-    /// has at least one part; and nothing held answers none.
+    /// has at least one part; each privilege's id is answered once; and
+    /// nothing held answers none.
     fn privileges_for(&self, held: &BTreeSet<TermId>) -> Vec<Privilege>;
 
     /// Each requirement's result on a day.
@@ -478,8 +480,9 @@ impl Requirement {
     }
 }
 
-/// Identifies a privilege. The authority's, stable and opaque, so that a host
-/// can keep a privilege's card expanded when it draws the privileges again.
+/// Identifies a privilege. The authority's, stable and opaque: it identifies
+/// the privilege across calls of
+/// [`privileges_for`](LicensingAuthority::privileges_for).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct PrivilegeId(String);
 
@@ -494,8 +497,7 @@ impl PrivilegeId {
 }
 
 /// What a licence and its ratings entitle a pilot to do in one category or
-/// class of aircraft, in the authority's words, split into the parts a host
-/// shows as rows of one card. See
+/// class of aircraft, in the authority's words, split into its parts. See
 /// [`privileges_for`](LicensingAuthority::privileges_for).
 ///
 /// Non-exhaustive, and built with [`Privilege::new`], so that a field added
@@ -509,10 +511,10 @@ pub struct Privilege {
     /// authorities (night VFR is a rating in Australia, and is not one under
     /// the FAA's).
     pub name: String,
-    /// The authority's term for the category or class of aircraft it is
-    /// exercised in, apart from `name` so that a host shows a title and a
-    /// subtitle without splitting a string, and can match the privilege to
-    /// the hours in that category or class by its id.
+    /// The authority's term for the category or class of aircraft it is for,
+    /// kept apart from `name` so that nothing splits a string to find it, and
+    /// so that its id matches the privilege to the hours in that category or
+    /// class.
     pub aircraft: Term,
     /// Its parts, at least one.
     pub parts: Vec<PrivilegePart>,
@@ -534,8 +536,8 @@ impl Privilege {
     }
 }
 
-/// One part of a [`Privilege`], a row on its card: "As pilot in command" or
-/// "With a passenger", say.
+/// One part of a [`Privilege`]: one of the ways it is exercised, "As pilot in
+/// command" or "With a passenger", say.
 ///
 /// A part rests on all of its requirements. One that several parts rest on is
 /// repeated in each, so each part's status stands alone; a privilege rests on
