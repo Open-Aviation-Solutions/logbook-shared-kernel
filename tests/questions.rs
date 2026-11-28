@@ -755,18 +755,14 @@ fn an_any_condition_holds_when_any_of_its_conditions_does() {
 /// Purposes, then a follow-up that applies when they include an instrument
 /// rating, and one when they include any class rating.
 fn with_chosen_questions() -> Questions {
-    let follow_up = |key, value: Option<&'static str>| Question {
+    let follow_up = |key, kind, value: Option<&'static str>| Question {
         key,
         label: key.into(),
         regulation: "",
         answer: Answer::YesNo,
         applies_when: Some(Condition::Chosen {
             key: "purposes",
-            kind: if value.is_some() {
-                "operational_rating"
-            } else {
-                "class_rating"
-            },
+            kind,
             value,
         }),
         required: true,
@@ -782,8 +778,12 @@ fn with_chosen_questions() -> Questions {
                 applies_when: None,
                 required: true,
             },
-            follow_up("instrument", Some("instrument_rating")),
-            follow_up("any_class", None),
+            follow_up(
+                "instrument",
+                "operational_rating",
+                Some("instrument_rating"),
+            ),
+            follow_up("any_class", "class_rating", None),
         ],
     )
     .unwrap()
@@ -804,27 +804,30 @@ fn a_chosen_condition_holds_when_the_answer_includes_an_item_of_its_kind_and_val
         keys(json!([class(), instrument()])),
         ["purposes", "instrument", "any_class"]
     );
-    // A value of another kind is not the kind asked for, nor is another value.
+    // Another value is not the value asked for.
     assert_eq!(
         keys(json!([item("operational_rating", "night_vfr_rating")])),
         ["purposes"]
     );
-    assert_eq!(
-        keys(json!([item("class_rating", "instrument_rating")])),
-        ["purposes", "any_class"]
-    );
-    for not_a_list in [
+    // An answer the question refuses meets nothing: a choice it does not
+    // offer, an answer not among its `each`, an item of the wrong shape.
+    for refused in [
+        json!([item("class_rating", "instrument_rating")]),
+        json!([{"kind": "operational_rating", "value": "instrument_rating", "answer": "bogus"}]),
+        json!([{"kind": "operational_rating", "value": "instrument_rating"}]),
+        json!([instrument(), class()]),
+        json!([instrument(), instrument()]),
+    ] {
+        assert_eq!(keys(refused.clone()), ["purposes"], "{refused}");
+    }
+    for not_met in [
         json!([]),
         json!(null),
         instrument(),
         json!("instrument_rating"),
     ] {
-        assert_eq!(keys(not_a_list.clone()), ["purposes"], "{not_a_list}");
+        assert_eq!(keys(not_met.clone()), ["purposes"], "{not_met}");
     }
-    assert_eq!(
-        keys(json!([{"kind": "operational_rating", "value": "instrument_rating"}])),
-        ["purposes"]
-    );
     assert_eq!(applicable(&questions, pic, Some(json!({}))), ["purposes"]);
     assert_eq!(applicable(&questions, pic, None), ["purposes"]);
 }

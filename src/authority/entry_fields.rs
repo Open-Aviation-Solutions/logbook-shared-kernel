@@ -58,7 +58,8 @@ pub fn entry_field_applies<'a>(
             .map(|(_, condition)| condition)
             .peekable();
         conditions.peek().is_none()
-            || conditions
-                .any(|condition| condition.holds(Record::Entry(entry), &|_| None, Some(held)))
+            || conditions.any(|condition| {
+                condition.holds(Record::Entry(entry), &|_| None, &|_| None, Some(held))
+            })
     })
 }
