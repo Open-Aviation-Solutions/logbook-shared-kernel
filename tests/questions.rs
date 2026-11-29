@@ -751,3 +751,99 @@ fn an_any_condition_holds_when_any_of_its_conditions_does() {
     )
     .is_empty());
 }
+
+/// Purposes, then a follow-up that applies when they include an instrument
+/// rating, and one when they include any class rating.
+fn with_chosen_questions() -> Questions {
+    let follow_up = |key, kind, value: Option<&'static str>| Question {
+        key,
+        label: key.into(),
+        regulation: "",
+        answer: Answer::YesNo,
+        applies_when: Some(Condition::Chosen {
+            key: "purposes",
+            kind,
+            value,
+        }),
+        required: true,
+    };
+    Questions::new(
+        1,
+        vec![
+            Question {
+                key: "purposes",
+                label: "purposes".into(),
+                regulation: "",
+                answer: check_purposes(),
+                applies_when: None,
+                required: true,
+            },
+            follow_up(
+                "instrument",
+                "operational_rating",
+                Some("instrument_rating"),
+            ),
+            follow_up("any_class", "class_rating", None),
+        ],
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_chosen_condition_holds_when_the_answer_includes_an_item_of_its_kind_and_value() {
+    let questions = with_chosen_questions();
+    let pic = Capacity::PilotInCommand;
+    let item = |kind, value| json!({"kind": kind, "value": value, "answer": "passed"});
+    let class = || item("class_rating", "multi_engine_aeroplane_class_rating");
+    let instrument = || item("operational_rating", "instrument_rating");
+    let keys = |purposes: Value| applicable(&questions, pic, Some(json!({ "purposes": purposes })));
+
+    assert_eq!(keys(json!([instrument()])), ["purposes", "instrument"]);
+    assert_eq!(keys(json!([class()])), ["purposes", "any_class"]);
+    assert_eq!(
+        keys(json!([class(), instrument()])),
+        ["purposes", "instrument", "any_class"]
+    );
+    // Another value is not the value asked for.
+    assert_eq!(
+        keys(json!([item("operational_rating", "night_vfr_rating")])),
+        ["purposes"]
+    );
+    // An answer the question refuses meets nothing: a choice it does not
+    // offer, an answer not among its `each`, an item of the wrong shape.
+    for refused in [
+        json!([item("class_rating", "instrument_rating")]),
+        json!([{"kind": "operational_rating", "value": "instrument_rating", "answer": "bogus"}]),
+        json!([{"kind": "operational_rating", "value": "instrument_rating"}]),
+        json!([instrument(), class()]),
+        json!([instrument(), instrument()]),
+    ] {
+        assert_eq!(keys(refused.clone()), ["purposes"], "{refused}");
+    }
+    for not_met in [
+        json!([]),
+        json!(null),
+        instrument(),
+        json!("instrument_rating"),
+    ] {
+        assert_eq!(keys(not_met.clone()), ["purposes"], "{not_met}");
+    }
+    assert_eq!(applicable(&questions, pic, Some(json!({}))), ["purposes"]);
+    assert_eq!(applicable(&questions, pic, None), ["purposes"]);
+}
+
+#[test]
+fn an_answer_guarded_by_a_chosen_condition_is_removed_once_its_purpose_is_unchosen() {
+    let questions = with_chosen_questions();
+    let entry = flight("e", Capacity::PilotInCommand);
+    let instrument =
+        json!({"kind": "operational_rating", "value": "instrument_rating", "answer": "passed"});
+    let mut information = AuthoritySpecificInformation::new(
+        json!({"purposes": [instrument], "instrument": true, "any_class": true}),
+    );
+    questions.retain_applicable_answers_for(Record::Entry(&entry), &mut information);
+    assert_eq!(
+        information.value(),
+        &json!({"purposes": [instrument], "instrument": true})
+    );
+}

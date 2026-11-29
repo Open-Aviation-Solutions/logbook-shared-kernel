@@ -121,10 +121,21 @@ impl Questions {
                     .then(|| information.and_then(|information| information.value().get(key)))
                     .flatten()
             };
+            // The same, but only an answer its own question accepts.
+            let accepted = |key: &str| {
+                applicable
+                    .iter()
+                    .find(|earlier| earlier.key == key)
+                    .and_then(|earlier| {
+                        information
+                            .and_then(|information| information.value().get(key))
+                            .filter(|value| earlier.answer.accepts(value))
+                    })
+            };
             if question
                 .applies_when
                 .as_ref()
-                .is_none_or(|condition| condition.holds(record, &answer, None))
+                .is_none_or(|condition| condition.holds(record, &answer, &accepted, None))
             {
                 applicable.push(question);
             }
@@ -455,6 +466,17 @@ pub enum Condition {
     /// least `n`. A missing answer, or one that is not a count, does not
     /// meet it. Only the answer to an earlier question that applies counts.
     CountAtLeast { key: &'static str, n: u64 },
+    /// The answer stored under `key` is a list of the items of an
+    /// [`Answer::Choices`] that includes one of this `kind` (a
+    /// [`ChoiceKind`]'s `value`) and, where `value` is given, of that
+    /// choice's `value` too. A missing answer, or one the question refuses
+    /// ([`Answer::accepts`]), does not meet it. Only the answer to an
+    /// earlier question that applies counts.
+    Chosen {
+        key: &'static str,
+        kind: &'static str,
+        value: Option<&'static str>,
+    },
     /// The pilot holds the title of licence, rating or endorsement with this
     /// id, under the licences the authority issued, on the entry's date: one
     /// of the ids in the `held` given to [`entry_field_applies`], which reads
@@ -485,12 +507,15 @@ impl Condition {
     }
 
     /// Whether the condition holds, with `answer` giving the answer to each
-    /// key, if given, and `held` what the pilot holds, if given: with
-    /// `None`, [`Condition::Holds`] never holds.
+    /// key, if given, `accepted` the same but only where the answer's own
+    /// question accepts it (what [`Condition::Chosen`] reads), and `held`
+    /// what the pilot holds, if given: with `None`, [`Condition::Holds`]
+    /// never holds.
     pub(super) fn holds<'s>(
         &self,
         record: Record,
         answer: &dyn Fn(&str) -> Option<&'s Value>,
+        accepted: &dyn Fn(&str) -> Option<&'s Value>,
         held: Option<&BTreeSet<TermId>>,
     ) -> bool {
         match self {
@@ -513,13 +538,22 @@ impl Condition {
                 .filter(|value| Answer::Count.accepts(value))
                 .and_then(Value::as_u64)
                 .is_some_and(|count| count >= *n),
+            Self::Chosen { key, kind, value } => accepted(key)
+                .and_then(Value::as_array)
+                .is_some_and(|items| {
+                    items.iter().filter_map(Answer::kinded_choice).any(
+                        |(chosen_kind, chosen_value, _)| {
+                            chosen_kind == *kind && value.is_none_or(|value| chosen_value == value)
+                        },
+                    )
+                }),
             Self::Holds(id) => held.is_some_and(|held| held.contains(id)),
             Self::All(conditions) => conditions
                 .iter()
-                .all(|condition| condition.holds(record, answer, held)),
+                .all(|condition| condition.holds(record, answer, accepted, held)),
             Self::Any(conditions) => conditions
                 .iter()
-                .any(|condition| condition.holds(record, answer, held)),
+                .any(|condition| condition.holds(record, answer, accepted, held)),
         }
     }
 }

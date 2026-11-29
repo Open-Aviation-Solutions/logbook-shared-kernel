@@ -252,7 +252,7 @@ pub trait LicensingAuthority {
     /// A condition is evaluated against the entry and what the pilot held on
     /// its date ([`Condition::Holds`]). No answer is given to it, so a
     /// condition on an answer ([`Condition::Answer`],
-    /// [`Condition::CountAtLeast`]) never holds here.
+    /// [`Condition::CountAtLeast`], [`Condition::Chosen`]) never holds here.
     ///
     /// They decide only what is asked, not what is valid: a value in a field
     /// that is not asked is still accepted and kept.
