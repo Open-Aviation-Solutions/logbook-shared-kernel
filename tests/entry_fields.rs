@@ -16,7 +16,8 @@ use logbook_shared_kernel::{
     entry_field_applies, AircraftCharacteristic, AircraftDescription, Answer, AuthorityId,
     AuthoritySpecificInformation, AuthorityTotal, Classification, Condition, CurrencyResult,
     DateRange, Entry, EntryField, EntryParts, LicenceTitleTerm, LicensingAuthority, Logbook,
-    Problem, Question, Questions, QuestionsError, Record, Requirement, RequirementId, Term, TermId,
+    Privilege, Problem, Question, Questions, QuestionsError, Record, Requirement, RequirementId,
+    Term, TermId,
 };
 use time::Date;
 
@@ -45,6 +46,9 @@ macro_rules! rest {
             MinimumAges::default()
         }
         fn requirements_for(&self, _: &BTreeSet<TermId>) -> Vec<Requirement> {
+            Vec::new()
+        }
+        fn privileges_for(&self, _: &BTreeSet<TermId>) -> Vec<Privilege> {
             Vec::new()
         }
         fn requirements(&self) -> Vec<Requirement> {

@@ -10,8 +10,8 @@ use icao_shared_kernel::{
 use logbook_shared_kernel::{
     AircraftCharacteristic, AircraftDescription, AuthorityId, AuthoritySpecificInformation,
     AuthorityTotal, Classification, CurrencyResult, DateRange, HeldLicenceTitle, LicenceTitleId,
-    LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority, Logbook, Problem, Questions, Record,
-    Requirement, RequirementId, Term, TermId,
+    LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority, Logbook, Privilege, Problem,
+    Questions, Record, Requirement, RequirementId, Term, TermId,
 };
 use time::macros::date;
 use time::Date;
@@ -87,6 +87,10 @@ impl LicensingAuthority for Example {
     }
 
     fn requirements_for(&self, _: &BTreeSet<TermId>) -> Vec<Requirement> {
+        Vec::new()
+    }
+
+    fn privileges_for(&self, _: &BTreeSet<TermId>) -> Vec<Privilege> {
         Vec::new()
     }
 

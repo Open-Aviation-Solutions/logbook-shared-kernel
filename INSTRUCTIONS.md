@@ -49,6 +49,9 @@ wants the records without the interface):
   as `Grant`s, none by default); the requirements that apply to the titles,
   ratings and endorsements a pilot holds, by their ids (`requirements_for`;
   which requirement applies to what is the authority's own rule); the
+  privileges a licence and its ratings carry, each in parts that rest on
+  requirements (`privileges_for`; the host works out their status from
+  `currency`); the
   accumulator and check traits, the event window and `CurrencyResult` (with
   its `Expiry`: on a date, or never), so each authority writes its currency
   checks over the same machinery; the fields of the entry it asks only on a

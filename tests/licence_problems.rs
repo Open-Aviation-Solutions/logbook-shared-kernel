@@ -8,8 +8,8 @@ use icao_shared_kernel::MinimumAges;
 use logbook_shared_kernel::{
     AircraftCharacteristic, AircraftDescription, AuthorityId, AuthoritySpecificInformation,
     AuthorityTotal, Classification, CurrencyResult, DateRange, LicenceProblem, LicenceProblemAt,
-    LicenceTitleId, LicenceTitleTerm, LicensingAuthority, Logbook, Problem, ProblemKind, Questions,
-    Record, Requirement, RequirementId, Term, TermId,
+    LicenceTitleId, LicenceTitleTerm, LicensingAuthority, Logbook, Privilege, Problem, ProblemKind,
+    Questions, Record, Requirement, RequirementId, Term, TermId,
 };
 use time::Date;
 
@@ -41,6 +41,10 @@ macro_rules! rest {
             MinimumAges::default()
         }
         fn requirements_for(&self, _: &BTreeSet<TermId>) -> Vec<Requirement> {
+            Vec::new()
+        }
+
+        fn privileges_for(&self, _: &BTreeSet<TermId>) -> Vec<Privilege> {
             Vec::new()
         }
         fn requirements(&self) -> Vec<Requirement> {
