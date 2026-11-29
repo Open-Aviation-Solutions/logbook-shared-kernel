@@ -11,8 +11,8 @@ use std::fmt;
 ///
 /// Not exhaustive, so that a kind of refusal with advice of its own can be
 /// added without breaking a host. A record that needs the pilot's decision
-/// is not a refusal, and is not one of these: what a migration returns for
-/// one is settled when an authority first needs it.
+/// is refused as [`NeedsAnswer`](MigrationRefused::NeedsAnswer), the kind
+/// whose advice is to add the answer.
 ///
 /// [`LicensingAuthority::migrate_information`]: crate::authority::LicensingAuthority::migrate_information
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,13 +27,24 @@ pub enum MigrationRefused {
     /// The information does not read as the version it claims, or has none:
     /// the record is damaged. The host says its file needs correcting.
     Unreadable(String),
+    /// The information reads correctly as its own version, but cannot be
+    /// migrated until the pilot gives an answer the new version needs, which
+    /// only the pilot can give. The message says which answer, under which
+    /// key. The host says to add it. The pilot adds it under that key to the
+    /// stored information as it stands, still at its old version (the host
+    /// keeps the logbook read-only until the update), and the authority's
+    /// migration reads it there, so it must not refuse that key as unknown.
+    NeedsAnswer(String),
 }
 
 impl MigrationRefused {
     /// Why the information was refused, for the host to show.
     pub fn message(&self) -> &str {
         match self {
-            Self::Newer(message) | Self::TooOld(message) | Self::Unreadable(message) => message,
+            Self::Newer(message)
+            | Self::TooOld(message)
+            | Self::Unreadable(message)
+            | Self::NeedsAnswer(message) => message,
         }
     }
 }
