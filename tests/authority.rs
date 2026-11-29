@@ -222,9 +222,13 @@ fn the_default_reads_the_version_for_the_kind_of_record() {
 
 #[test]
 fn a_refusal_shows_its_message() {
-    let refused = MigrationRefused::Newer("saved by a newer app".into());
-    assert_eq!(refused.message(), "saved by a newer app");
-    assert_eq!(refused.to_string(), "saved by a newer app");
+    for refused in [
+        MigrationRefused::Newer("saved by a newer app".into()),
+        MigrationRefused::NeedsAnswer("saved by a newer app".into()),
+    ] {
+        assert_eq!(refused.message(), "saved by a newer app");
+        assert_eq!(refused.to_string(), "saved by a newer app");
+    }
 }
 
 #[test]

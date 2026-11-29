@@ -356,7 +356,9 @@ pub trait LicensingAuthority {
     /// the app; older than every migration the authority keeps
     /// ([`TooOld`]), update in steps; not readable as the version it claims
     /// ([`Unreadable`]), including stored information with no version, the
-    /// record is damaged and its file needs correcting.
+    /// record is damaged and its file needs correcting; readable as its own
+    /// version but lacking an answer the new version needs, which only the
+    /// pilot can give ([`NeedsAnswer`]), the host says to add it.
     ///
     /// The default is for an authority with no format history: it reads the
     /// version only, returning `Ok(None)` for information at the version of
@@ -369,6 +371,7 @@ pub trait LicensingAuthority {
     /// [`Newer`]: MigrationRefused::Newer
     /// [`TooOld`]: MigrationRefused::TooOld
     /// [`Unreadable`]: MigrationRefused::Unreadable
+    /// [`NeedsAnswer`]: MigrationRefused::NeedsAnswer
     /// [`Record::information_for`]: crate::entry::Record::information_for
     fn migrate_information(
         &self,
