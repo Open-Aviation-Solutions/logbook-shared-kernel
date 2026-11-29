@@ -30,7 +30,10 @@ pub enum MigrationRefused {
     /// The information reads correctly as its own version, but cannot be
     /// migrated until the pilot gives an answer the new version needs, which
     /// only the pilot can give. The message says which answer, under which
-    /// key. The host says to add it.
+    /// key. The host says to add it. The pilot adds it under that key to the
+    /// stored information as it stands, still at its old version (the host
+    /// keeps the logbook read-only until the update), and the authority's
+    /// migration reads it there, so it must not refuse that key as unknown.
     NeedsAnswer(String),
 }
 

@@ -358,7 +358,9 @@ pub trait LicensingAuthority {
     /// ([`Unreadable`]), including stored information with no version, the
     /// record is damaged and its file needs correcting; readable as its own
     /// version but lacking an answer the new version needs, which only the
-    /// pilot can give ([`NeedsAnswer`]), the host says to add it.
+    /// pilot can give ([`NeedsAnswer`]), add the answer its message names,
+    /// under that key in the stored information as it stands, which the
+    /// migration reads there.
     ///
     /// The default is for an authority with no format history: it reads the
     /// version only, returning `Ok(None)` for information at the version of
