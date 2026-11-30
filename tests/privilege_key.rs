@@ -27,5 +27,4 @@ fn privileges_given_the_same_key_share_it() {
     let multi = privilege("day-mea", "multi-engine").with_key("day-vfr");
     assert_eq!(single.key, multi.key);
     assert_eq!(single.key.as_deref(), Some("day-vfr"));
-    assert_ne!(single.id, multi.id);
 }

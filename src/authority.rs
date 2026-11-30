@@ -254,8 +254,9 @@ pub trait LicensingAuthority {
     /// nothing held answers none.
     ///
     /// Privileges with the same [`key`](Privilege::key) are the same privilege
-    /// in different categories or classes of aircraft, so they share a `name`,
-    /// and are given next to each other, so that a host groups them in order
+    /// in different categories or classes of aircraft, so they share a `name`
+    /// and each has a different `aircraft` (never two for the same aircraft
+    /// under one key), and are given next to each other, so that a host groups them in order
     /// without sorting. A privilege with no key is a group of its own. The
     /// authority keeps this, and nothing checks it.
     fn privileges_for(&self, held: &BTreeSet<TermId>) -> Vec<Privilege>;
@@ -534,7 +535,8 @@ pub struct Privilege {
     /// [`with_key`](Privilege::with_key). The authority's, and opaque, as
     /// [`RequirementSet::key`] is; a host groups by it and not by `name`,
     /// which is for display and may be reworded. `None` means the privilege is
-    /// a group of its own.
+    /// a group of its own. A key is not empty, and the privileges that share
+    /// one each have a different `aircraft`.
     pub key: Option<String>,
 }
 
