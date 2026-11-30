@@ -252,6 +252,12 @@ pub trait LicensingAuthority {
     /// so nothing the host checks drops off the privileges; every privilege
     /// has at least one part; each privilege's id is answered once; and
     /// nothing held answers none.
+    ///
+    /// Privileges with the same [`key`](Privilege::key) are the same privilege
+    /// in different categories or classes of aircraft, so they share a `name`,
+    /// and are given next to each other, so that a host groups them in order
+    /// without sorting. A privilege with no key is a group of its own. The
+    /// authority keeps this, and nothing checks it.
     fn privileges_for(&self, held: &BTreeSet<TermId>) -> Vec<Privilege>;
 
     /// Each requirement's result on a day.
@@ -523,6 +529,13 @@ pub struct Privilege {
     pub aircraft: Term,
     /// Its parts, at least one.
     pub parts: Vec<PrivilegePart>,
+    /// The key the privileges that are the same privilege in different
+    /// categories or classes of aircraft share, set with
+    /// [`with_key`](Privilege::with_key). The authority's, and opaque, as
+    /// [`RequirementSet::key`] is; a host groups by it and not by `name`,
+    /// which is for display and may be reworded. `None` means the privilege is
+    /// a group of its own.
+    pub key: Option<String>,
 }
 
 impl Privilege {
@@ -537,6 +550,16 @@ impl Privilege {
             name: name.into(),
             aircraft,
             parts,
+            key: None,
+        }
+    }
+
+    /// The privilege, grouped with the others that share `key`: see
+    /// [`key`](Privilege::key).
+    pub fn with_key(self, key: impl Into<String>) -> Self {
+        Self {
+            key: Some(key.into()),
+            ..self
         }
     }
 }
