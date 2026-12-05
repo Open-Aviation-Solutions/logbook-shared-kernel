@@ -142,6 +142,13 @@ pub trait LicensingAuthority {
     /// authority listed it, so it is the one that answers for it. What it
     /// answers for a medical the privilege does not list is not specified.
     ///
+    /// To record such a medical, though, a host needs its [`MedicalTerm`], and
+    /// today that comes only from the medical's own authority's
+    /// [`medicals`](LicensingAuthority::medicals). A host without that
+    /// authority's crate cannot record it, so the privilege cannot be allowed.
+    /// Closing this gap is deferred to
+    /// [#79](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/79).
+    ///
     /// It answers false when `held` lacks a date its kind gives
     /// ([`MedicalTerm::dates`]), which nothing checks where the held medical is
     /// built, and when `on` is before the date of the examination, issue,
@@ -604,7 +611,10 @@ pub struct Privilege {
     /// that satisfies it, not only the class Annex 1 names for the licence
     /// (`LicenceTitle::medical_assessment_classes`): whether a class 1
     /// satisfies a privilege that needs a class 2 is the authority's rule. A
-    /// privilege may list another authority's medical.
+    /// privilege may list another authority's medical, but a host can record
+    /// one only with that authority's crate for now: see
+    /// [`medical_in_force`](LicensingAuthority::medical_in_force) and
+    /// [#79](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/79).
     pub medicals: Vec<(AuthorityId, TermId)>,
 }
 
