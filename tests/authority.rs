@@ -136,6 +136,11 @@ fn an_authority_is_held_as_a_trait_object() {
 }
 
 #[test]
+fn an_authority_names_no_reference_number_unless_it_does() {
+    assert_eq!(authority().reference_number(), None);
+}
+
+#[test]
 fn one_entry_reaches_every_accumulator_given_it() {
     let mut total = Total::<FlightTime>::new(DateRange::default());
     let mut pic = Total::<PicTime>::new(DateRange::default());
