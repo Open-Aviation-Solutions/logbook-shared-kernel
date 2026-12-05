@@ -101,7 +101,12 @@ is not.
   ICAO's Annex 1 for the common entry (for a field Annex 1 does not define,
   such as instructor time, against the regulations of the authorities that ask
   for it, in the noun they share), and against the regulation an example or
-  test quotes. A name that no regulation uses is not introduced.
+  test quotes. A name that no regulation uses is not introduced, unless the
+  owner settles it on an issue, which the doc comment then cites: "medical",
+  the kernel's word for every kind of evidence of medical fitness, and the
+  dates a medical's document gives (`MedicalDate`'s `Signing` and
+  `Declaration` among them) were settled on
+  [#67](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/67).
 - **Cite only what has been read.** A citation in a doc comment is checked
   against the rule's own text, not a summary of it, and one that cannot be
   checked is left out. Where the texts are:

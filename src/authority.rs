@@ -123,7 +123,11 @@ pub trait LicensingAuthority {
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// no two medicals share a term id.
-    fn medicals(&self) -> Vec<MedicalTerm>;
+    ///
+    /// None by default.
+    fn medicals(&self) -> Vec<MedicalTerm> {
+        Vec::new()
+    }
 
     /// Whether `held` is in force for the privilege `privilege` on `on`, for a
     /// pilot born on `date_of_birth`: the authority's rules over the dates the
@@ -137,6 +141,12 @@ pub trait LicensingAuthority {
     /// on an overseas medical certificate, CASR 1998 reg 61.300, say): that
     /// authority listed it, so it is the one that answers for it. What it
     /// answers for a medical the privilege does not list is not specified.
+    ///
+    /// It answers false when `held` lacks a date its kind gives
+    /// ([`MedicalTerm::dates`]), which nothing checks where the held medical is
+    /// built, and when `on` is before the date of the examination, issue,
+    /// signing or declaration it gives. Answering false makes every privilege
+    /// that lists only this medical read as not allowed.
     ///
     /// An extension is not worked out here: the host records it as the new
     /// date on the held medical.

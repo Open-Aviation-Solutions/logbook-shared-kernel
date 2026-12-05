@@ -45,9 +45,6 @@ macro_rules! rest {
         fn minimum_ages(&self) -> MinimumAges {
             MinimumAges::default()
         }
-        fn medicals(&self) -> Vec<logbook_shared_kernel::MedicalTerm> {
-            Vec::new()
-        }
         fn medical_in_force(
             &self,
             _: &logbook_shared_kernel::HeldMedical,

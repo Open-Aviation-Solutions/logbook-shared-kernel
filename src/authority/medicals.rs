@@ -111,7 +111,9 @@ pub struct HeldMedical {
     /// Its kind: the id of one of that authority's
     /// [`medicals`](super::LicensingAuthority::medicals).
     pub medical: TermId,
-    /// The dates its document gives, each once.
+    /// The dates its document gives, each once: those of its kind's
+    /// [`MedicalTerm::dates`]. Nothing checks it; a date missing makes it not
+    /// in force ([`medical_in_force`](super::LicensingAuthority::medical_in_force)).
     pub dates: BTreeMap<MedicalDate, Date>,
     /// The conditions written on it, as written. The host shows them; nothing
     /// evaluates them yet.
