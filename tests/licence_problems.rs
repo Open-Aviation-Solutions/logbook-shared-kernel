@@ -40,6 +40,15 @@ macro_rules! rest {
         fn minimum_ages(&self) -> MinimumAges {
             MinimumAges::default()
         }
+        fn medical_in_force(
+            &self,
+            _: &logbook_shared_kernel::HeldMedical,
+            _: &logbook_shared_kernel::PrivilegeId,
+            _: Date,
+            _: Date,
+        ) -> bool {
+            false
+        }
         fn requirements_for(&self, _: &BTreeSet<TermId>) -> Vec<Requirement> {
             Vec::new()
         }
