@@ -16,6 +16,7 @@ mod currency;
 mod entry_fields;
 mod event_window;
 mod licence_titles;
+mod medicals;
 mod migration;
 mod questions;
 mod totals;
@@ -38,6 +39,7 @@ pub use event_window::EventWindow;
 pub use licence_titles::{
     licence_title_problems, HeldLicenceTitle, LicenceTitleId, LicenceTitleProblem, LicenceTitleTerm,
 };
+pub use medicals::{HeldMedical, MedicalDate, MedicalTerm};
 pub use migration::MigrationRefused;
 pub use questions::{
     Answer, Choice, ChoiceGroup, ChoiceKind, ChoicesLabels, Condition, Question, Questions,
@@ -112,6 +114,39 @@ pub trait LicensingAuthority {
     /// ages (`Licence::new` refuses a title listed twice). The own titles'
     /// ages are in [`licence_titles`](LicensingAuthority::licence_titles).
     fn minimum_ages(&self) -> MinimumAges;
+
+    /// Every kind of medical the authority issues or accepts, of either kind:
+    /// an Annex 1 class of Medical Assessment under the authority's own term
+    /// for it, or one of its own, in the authority's order. A held medical
+    /// ([`HeldMedical::medical`]) and a privilege's
+    /// [`medicals`](Privilege::medicals) name one by its term's id.
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// no two medicals share a term id.
+    fn medicals(&self) -> Vec<MedicalTerm>;
+
+    /// Whether `held` is in force for the privilege `privilege` on `on`, for a
+    /// pilot born on `date_of_birth`: the authority's rules over the dates the
+    /// medical's document gives, the pilot's age, whether its last day counts,
+    /// and the operation the privilege is for (a medical may lapse sooner for
+    /// one privilege than for another).
+    ///
+    /// The host asks the authority whose privilege it is, for a held medical
+    /// that the privilege lists in its [`medicals`](Privilege::medicals),
+    /// which may be another authority's (a certificate of validation resting
+    /// on an overseas medical certificate, CASR 1998 reg 61.300, say): that
+    /// authority listed it, so it is the one that answers for it. What it
+    /// answers for a medical the privilege does not list is not specified.
+    ///
+    /// An extension is not worked out here: the host records it as the new
+    /// date on the held medical.
+    fn medical_in_force(
+        &self,
+        held: &HeldMedical,
+        privilege: &PrivilegeId,
+        on: Date,
+        date_of_birth: Date,
+    ) -> bool;
 
     /// The problems with the titles under one licence of this authority's, for
     /// a holder born on `date_of_birth`, `own` being the authority's own titles
@@ -239,15 +274,27 @@ pub trait LicensingAuthority {
     /// [`CurrencyResult::current_through`] dates ([`Expiry::Never`] counting
     /// as later than any date).
     ///
+    /// A privilege's status includes its medical
+    /// ([`medicals`](Privilege::medicals)), as it does its requirements: it is
+    /// allowed only while the pilot holds one of the medicals it lists that is
+    /// in force for it ([`medical_in_force`](LicensingAuthority::medical_in_force)),
+    /// unless it lists none. While every such medical puts limits on a flight
+    /// ([`MedicalTerm::limits`], in the medical's own authority's
+    /// [`medicals`](LicensingAuthority::medicals)), it is allowed within the
+    /// medical's limits, which the host shows as text and does not evaluate.
+    /// Another pilot who stands in with a medical of their own (CASR 1998 reg
+    /// 61.465, say) is a fact of the flight, and is not considered.
+    ///
     /// Listing a privilege here does not authorise a flight: it is what the
     /// records show, and the pilot remains responsible for checking all
-    /// requirements for their particular flight. A privilege also assumes that the licence can
-    /// be exercised (a medical certificate as the authority requires, no
-    /// suspension), which this crate knows nothing of and does not check, so
-    /// the host shows it apart.
+    /// requirements for their particular flight. A privilege also assumes that
+    /// the licence can be exercised (no suspension), which this crate knows
+    /// nothing of and does not check, so the host shows it apart.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// every id in a part's `rests_on` is one of `requirements_for(held)`;
+    /// every medical a privilege lists of this authority's own is one of
+    /// [`medicals`](LicensingAuthority::medicals), and none is listed twice;
     /// every requirement in `requirements_for(held)` is in at least one part,
     /// so nothing the host checks drops off the privileges; every privilege
     /// has at least one part; each privilege's id is answered once; and
@@ -538,6 +585,17 @@ pub struct Privilege {
     /// a group of its own. A key is not empty, and the privileges that share
     /// one each have a different `aircraft`.
     pub key: Option<String>,
+    /// The medicals any one of which satisfies it, each by its authority and
+    /// its term's id in that authority's
+    /// [`medicals`](LicensingAuthority::medicals), set with
+    /// [`with_medicals`](Privilege::with_medicals). Empty: none is needed.
+    ///
+    /// An authority's own kinds are each listed, and so is each Annex 1 class
+    /// that satisfies it, not only the class Annex 1 names for the licence
+    /// (`LicenceTitle::medical_assessment_classes`): whether a class 1
+    /// satisfies a privilege that needs a class 2 is the authority's rule. A
+    /// privilege may list another authority's medical.
+    pub medicals: Vec<(AuthorityId, TermId)>,
 }
 
 impl Privilege {
@@ -553,6 +611,7 @@ impl Privilege {
             aircraft,
             parts,
             key: None,
+            medicals: Vec::new(),
         }
     }
 
@@ -563,6 +622,12 @@ impl Privilege {
             key: Some(key.into()),
             ..self
         }
+    }
+
+    /// The privilege, satisfied by any one of `medicals`: see
+    /// [`medicals`](Privilege::medicals).
+    pub fn with_medicals(self, medicals: Vec<(AuthorityId, TermId)>) -> Self {
+        Self { medicals, ..self }
     }
 }
 

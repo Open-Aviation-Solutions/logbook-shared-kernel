@@ -39,7 +39,15 @@ wants the records without the interface):
   name; the titles of licence it issues (`LicenceTitleTerm`: Annex 1's under
   its own term, or its own with a minimum age), the ratings and endorsements it
   issues (`ratings_and_endorsements`, each a `Term`), the minimum ages it sets
-  for Annex 1's (`minimum_ages`), the own titles held under a licence
+  for Annex 1's (`minimum_ages`), the medicals it issues or accepts
+  (`medicals`, each a `MedicalTerm`: an Annex 1 class of Medical Assessment
+  under its own term, or one of its own, with the dates its document gives
+  and, for one that allows a privilege only within limits, those limits as
+  text; "medical" is the kernel's own word, decided on
+  [#67](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/67)),
+  a medical a pilot holds (`HeldMedical`, which names its authority and not
+  a licence) and whether it is in force for a privilege on a day
+  (`medical_in_force`), the own titles held under a licence
   (`HeldLicenceTitle`; Annex 1's are the kernel's `Licence::titles`) and the
   rules over a licence's titles that hold for any authority
   (`licence_title_problems`); the problems with what is held under a licence,
@@ -50,8 +58,9 @@ wants the records without the interface):
   ratings and endorsements a pilot holds, by their ids (`requirements_for`;
   which requirement applies to what is the authority's own rule); the
   privileges a licence and its ratings carry, each in parts that rest on
-  requirements (`privileges_for`; the host works out their status from
-  `currency`); the
+  requirements and with the medicals any one of which satisfies it
+  (`privileges_for`; the host works out their status from `currency` and
+  `medical_in_force`); the
   accumulator and check traits, the event window and `CurrencyResult` (with
   its `Expiry`: on a date, or never), so each authority writes its currency
   checks over the same machinery; the fields of the entry it asks only on a
