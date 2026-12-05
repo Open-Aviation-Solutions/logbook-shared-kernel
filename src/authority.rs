@@ -242,6 +242,17 @@ pub trait LicensingAuthority {
         Vec::new()
     }
 
+    /// The authority's name for the reference number it knows a pilot by
+    /// (CASA's "ARN"), and where the pilot finds it, in its own words. "Reference
+    /// number" is the kernel's term, as decided on
+    /// logbook-shared-kernel#80; no regulation uses it. None: the host uses
+    /// ICAO's term, the "serial number of the licence" (Annex 1, Chapter 5,
+    /// 5.1.1.1, item III). None by default, so an implementer that has not
+    /// named it is not broken.
+    fn reference_number(&self) -> Option<ReferenceNumberTerm> {
+        None
+    }
+
     /// The requirements these rules check, each with its id, its name in the
     /// regulation's words, a description of what meets it, the noun its
     /// events are counted in, the set it belongs to (with that set's name and
@@ -774,6 +785,19 @@ pub struct Term {
     pub id: TermId,
     /// Its name, in the authority's words, for display only.
     pub name: String,
+}
+
+/// An authority's words for the reference number it knows a pilot by: its
+/// label on a field and the help under it, as decided on
+/// logbook-shared-kernel#80; no regulation uses the term "reference number".
+/// Nothing more is recorded: the number's format is not, because the
+/// authority itself refuses a number it did not issue, when it is used.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReferenceNumberTerm {
+    /// What the authority calls it on a field: "ARN".
+    pub label: String,
+    /// One or two sentences under the field: where the pilot finds it.
+    pub help: String,
 }
 
 /// What an aircraft counts as under an authority's rules, and what they
