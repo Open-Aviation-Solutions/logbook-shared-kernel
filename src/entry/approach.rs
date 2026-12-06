@@ -15,15 +15,20 @@ use crate::authority::TermId;
 /// as decided on logbook-shared-kernel#81.
 ///
 /// No ICAO type stands behind an authority's, so only ICAO's has a 2D or 3D
-/// class ([`ApproachType::is_3d`]); the authority's own checks read its
-/// types by id.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// class ([`ApproachType::is_3d`]); the authority's own checks read one of
+/// its own types by matching both `authority` to its id and `id`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ApproachProcedure {
     /// One of ICAO's.
     Icao(ApproachType),
     /// One the authority `authority` declares, by its term's id. An entry is
     /// shared by all of the pilot's authorities, and a term id is opaque
     /// within its own authority, so the authority is named with it.
+    ///
+    /// Nothing here checks that `id` is one of that authority's
+    /// [`approach_types`](crate::authority::LicensingAuthority::approach_types),
+    /// which the kernel cannot do without the authorities: the host keeps it
+    /// among them.
     Authority { authority: AuthorityId, id: TermId },
 }
 

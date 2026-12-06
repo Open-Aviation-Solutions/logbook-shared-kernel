@@ -153,9 +153,9 @@ checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
 
 [[package]]
 name = "icao-shared-kernel"
-version = "0.7.1"
+version = "0.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b59f27fe7a5740a2482064323ce3bbc9f3698e43550bb4fef515630647c9cf86"
+checksum = "7f6b3a819fe951fade7697c3a7c9cafd0ce3ffe67a8d15a5d58ecede5bbd5002"
 dependencies = [
  "rust_decimal",
  "serde",

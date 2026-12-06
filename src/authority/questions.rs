@@ -456,8 +456,9 @@ pub enum Condition {
     /// ([`Subject::Flight`]). It never holds for an assessment.
     Flight,
     /// The record is an entry that records at least one instrument approach
-    /// ([`Entry::approaches`](crate::entry::Entry::approaches)). It never
-    /// holds for an assessment.
+    /// ([`Entry::approaches`](crate::entry::Entry::approaches)), of any type:
+    /// one of ICAO's, one of the asking authority's own, or one of another
+    /// authority's. It never holds for an assessment.
     AnyApproach,
     /// The answer stored under `key` is `is`, compared as it is stored.
     /// Only the answer to an earlier question that applies counts.

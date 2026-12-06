@@ -132,14 +132,20 @@ pub trait LicensingAuthority {
     /// The types of instrument approach procedure the authority declares
     /// beyond ICAO's ([`ApproachType`](crate::entry::ApproachType)), each by
     /// its id and its name in the authority's words, in the authority's
-    /// order. No ICAO type stands behind one, so it has no 2D or 3D class,
-    /// and the authority's own checks read it by id. An entry's approach
-    /// names one as
+    /// order. No ICAO type stands behind one, so it has no 2D or 3D class.
+    /// An entry's approach names one as
     /// [`ApproachProcedure::Authority`](crate::entry::ApproachProcedure::Authority),
-    /// as decided on logbook-shared-kernel#81.
+    /// as decided on logbook-shared-kernel#81, and the authority's own checks
+    /// read it by matching both its `authority` to
+    /// [`id`](LicensingAuthority::id) and its `id`: a [`TermId`] means
+    /// something only within its own authority.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
-    /// no id is listed twice.
+    /// no id is listed twice. Nothing more is promised. No type is meant to
+    /// be one of ICAO's under another name, since a check that counts ICAO's
+    /// types would then miss it, but nothing ensures it; and an id may also
+    /// be a rating's, an endorsement's or a title of licence's, so a host
+    /// tells them apart by where the id is used, not by the id alone.
     ///
     /// None by default.
     fn approach_types(&self) -> Vec<Term> {
