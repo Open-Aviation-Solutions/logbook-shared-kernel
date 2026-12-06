@@ -27,7 +27,7 @@ use uuid::Uuid;
 
 pub use aircraft_characteristic::AircraftCharacteristic;
 pub use aircraft_type_descriptions::AircraftDescription;
-pub use approach::Approach;
+pub use approach::{Approach, ApproachProcedure};
 pub use authority_id::AuthorityId;
 pub use authority_specific_information::AuthoritySpecificInformation;
 pub use day_night::DayNight;
