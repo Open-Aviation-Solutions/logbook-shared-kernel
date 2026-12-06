@@ -229,12 +229,21 @@ pub trait LicensingAuthority {
     }
 
     /// Cautions about what the pilot's medicals allow under the titles held,
-    /// in the authority's own words: shown only when they apply. `titles` are
-    /// the titles held under this authority's licences and `medicals` the
-    /// medicals held from it, as at `on`, for a holder born on
-    /// `date_of_birth`. Whether a medical is in force is the authority's to
-    /// work out ([`medical_in_force`](LicensingAuthority::medical_in_force)),
-    /// so a caution that turns on one does so itself.
+    /// in the authority's own words: shown only when they apply. The names
+    /// are those decided on
+    /// [#86](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/86).
+    ///
+    /// `titles` are the titles held under this authority's licences.
+    /// `medicals` are every medical the pilot holds, from any authority and
+    /// expired ones included: the authority decides which count, as
+    /// [`medical_in_force`](LicensingAuthority::medical_in_force) does for the
+    /// medicals it accepts, so a rule that turns on a class 2 being in force
+    /// and no class 1 sees a class 1 it accepts. `on` is for the authority's
+    /// own check, for a holder born on `date_of_birth`; the host drops nothing
+    /// by date.
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// each caution's `text` is not blank. The host shows equal cautions once.
     ///
     /// None by default. It is separate from
     /// [`licence_problems`](LicensingAuthority::licence_problems), which sees
@@ -934,12 +943,25 @@ impl LicenceProblem {
 
 /// A caution about what a pilot's medicals allow under the titles held, which
 /// the host shows when it is given
-/// ([`medical_cautions`](LicensingAuthority::medical_cautions)).
+/// ([`medical_cautions`](LicensingAuthority::medical_cautions)). Built with
+/// [`MedicalCaution::new`], so that a field may be added without breaking an
+/// authority that gives these.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct MedicalCaution {
     /// In the authority's words.
     pub text: String,
+    /// The regulation that gives it, as the authority cites it.
     pub regulation: &'static str,
+}
+
+impl MedicalCaution {
+    pub fn new(text: impl Into<String>, regulation: &'static str) -> Self {
+        Self {
+            text: text.into(),
+            regulation,
+        }
+    }
 }
 
 /// Where under a licence a [`LicenceProblem`] is reported, for the host to
