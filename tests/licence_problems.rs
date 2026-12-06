@@ -127,3 +127,12 @@ fn a_licence_problem_may_say_what_the_report_leaves_out() {
         Some("the proficiency check")
     );
 }
+
+#[test]
+fn an_authority_that_does_not_override_it_has_no_medical_cautions() {
+    let a: Box<dyn LicensingAuthority> = Box::new(Plain(id()));
+    let d = Date::from_calendar_date(2026, time::Month::December, 6).unwrap();
+    assert!(a
+        .medical_cautions(&[LicenceTitleId::National(TermId::new("own"))], &[], d, d)
+        .is_empty());
+}

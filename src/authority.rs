@@ -228,6 +228,28 @@ pub trait LicensingAuthority {
         Vec::new()
     }
 
+    /// Cautions about what the pilot's medicals allow under the titles held,
+    /// in the authority's own words: shown only when they apply. `titles` are
+    /// the titles held under this authority's licences and `medicals` the
+    /// medicals held from it, as at `on`, for a holder born on
+    /// `date_of_birth`. Whether a medical is in force is the authority's to
+    /// work out ([`medical_in_force`](LicensingAuthority::medical_in_force)),
+    /// so a caution that turns on one does so itself.
+    ///
+    /// None by default. It is separate from
+    /// [`licence_problems`](LicensingAuthority::licence_problems), which sees
+    /// one licence's titles and ratings and no medicals.
+    fn medical_cautions(
+        &self,
+        titles: &[LicenceTitleId],
+        medicals: &[HeldMedical],
+        on: Date,
+        date_of_birth: Date,
+    ) -> Vec<MedicalCaution> {
+        let _ = (titles, medicals, on, date_of_birth);
+        Vec::new()
+    }
+
     /// What a passed flight test on `assessment` would have granted, by the
     /// ids the authority lists them under: a title of licence by
     /// [`licence_titles`](LicensingAuthority::licence_titles) and a rating or
@@ -908,6 +930,16 @@ impl LicenceProblem {
         self.report_leaves_out = Some(note.into()).filter(|n| !n.trim().is_empty());
         self
     }
+}
+
+/// A caution about what a pilot's medicals allow under the titles held, which
+/// the host shows when it is given
+/// ([`medical_cautions`](LicensingAuthority::medical_cautions)).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MedicalCaution {
+    /// In the authority's words.
+    pub text: String,
+    pub regulation: &'static str,
 }
 
 /// Where under a licence a [`LicenceProblem`] is reported, for the host to

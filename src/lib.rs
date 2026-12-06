@@ -27,10 +27,10 @@ pub use authority::{
     ChoiceKind, ChoicesLabels, Classification, Condition, Contribution, CurrencyCheck,
     CurrencyResult, DateRange, EntryAccumulator, EntryField, EventWindow, EventsNoun, Expiry,
     Grant, HeldLicenceTitle, HeldMedical, LicenceProblem, LicenceProblemAt, LicenceTitleId,
-    LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority, Measure, MedicalDate, MedicalTerm,
-    MigrationRefused, Privilege, PrivilegeId, PrivilegePart, Problem, ProblemAt, ProblemKind,
-    Question, Questions, QuestionsError, ReferenceNumberTerm, Requirement, RequirementId,
-    RequirementKind, RequirementSet, Term, TermId, Total,
+    LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority, Measure, MedicalCaution,
+    MedicalDate, MedicalTerm, MigrationRefused, Privilege, PrivilegeId, PrivilegePart, Problem,
+    ProblemAt, ProblemKind, Question, Questions, QuestionsError, ReferenceNumberTerm, Requirement,
+    RequirementId, RequirementKind, RequirementSet, Term, TermId, Total,
 };
 
 pub use entry::{
