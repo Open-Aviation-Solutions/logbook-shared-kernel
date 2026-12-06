@@ -17,7 +17,10 @@ wants the records without the interface):
   (taken from `icao-shared-kernel`), with instructor and examiner time, which
   Annex 1 does not define but the authorities that ask for them name alike
   (decided on
-  [#65](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/65));
+  [#65](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/65)),
+  and approaches whose type is ICAO's or one an authority declares
+  (`ApproachProcedure`) and whose aerodrome is optional (decided on
+  [#81](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/81));
   an authority's information on it or on
   an assessment (`AuthoritySpecificInformation`), stored as the authority
   gives it, holding the answers to its questions under each question's key
@@ -40,7 +43,9 @@ wants the records without the interface):
   its own term, or its own with a minimum age), the ratings and endorsements it
   issues (`ratings_and_endorsements`, each a `Term`), its name for the reference
   number it knows a pilot by, with help text (`reference_number`, optional,
-  a `ReferenceNumberTerm`), the minimum ages it sets
+  a `ReferenceNumberTerm`), the types of instrument approach procedure it
+  declares beyond ICAO's (`approach_types`, each a `Term`, none by default),
+  the minimum ages it sets
   for Annex 1's (`minimum_ages`), the medicals it issues or accepts
   (`medicals`, each a `MedicalTerm`: an Annex 1 class of Medical Assessment
   under its own term, or one of its own, with the dates its document gives

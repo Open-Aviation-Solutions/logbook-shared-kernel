@@ -141,6 +141,11 @@ fn an_authority_names_no_reference_number_unless_it_does() {
 }
 
 #[test]
+fn an_authority_declares_no_approach_types_unless_it_does() {
+    assert!(authority().approach_types().is_empty());
+}
+
+#[test]
 fn one_entry_reaches_every_accumulator_given_it() {
     let mut total = Total::<FlightTime>::new(DateRange::default());
     let mut pic = Total::<PicTime>::new(DateRange::default());

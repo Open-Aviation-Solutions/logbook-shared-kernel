@@ -602,7 +602,7 @@ fn with_record_questions() -> Questions {
 fn an_approach() -> Approach {
     Approach::new(
         ApproachType::Ils,
-        LocationIndicator::parse("YSBK").unwrap(),
+        Some(LocationIndicator::parse("YSBK").unwrap()),
         false,
     )
 }

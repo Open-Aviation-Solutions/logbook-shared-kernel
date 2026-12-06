@@ -8,8 +8,9 @@ use aircraft_type_descriptions::{AirframeKind, EngineType};
 use common::{c172, flight_parts, session_parts};
 use icao_shared_kernel::{AircraftType, Capacity, FlightDuration, LocationIndicator};
 use logbook_shared_kernel::{
-    AircraftCharacteristic, AircraftDescription, Approach, ApproachType, Entry, EntryError,
-    EntryParts, InstrumentTime, Simulated, Subject, SubjectId,
+    AircraftCharacteristic, AircraftDescription, Approach, ApproachProcedure, ApproachType,
+    AuthorityId, Entry, EntryError, EntryParts, InstrumentTime, Simulated, Subject, SubjectId,
+    TermId,
 };
 use std::collections::BTreeSet;
 use uuid::Uuid;
@@ -319,10 +320,13 @@ fn every_rule_broken_is_reported() {
 #[test]
 fn an_approach_holds_its_procedure_aerodrome_and_whether_it_circled() {
     let aerodrome = LocationIndicator::parse("YSBK").unwrap();
-    let straight_in = Approach::new(ApproachType::Ils, aerodrome.clone(), false);
-    let circled = Approach::new(ApproachType::Ils, aerodrome, true);
-    assert_eq!(circled.procedure(), ApproachType::Ils);
-    assert_eq!(*circled.aerodrome(), "YSBK");
+    let straight_in = Approach::new(ApproachType::Ils, Some(aerodrome.clone()), false);
+    let circled = Approach::new(ApproachType::Ils, Some(aerodrome), true);
+    assert_eq!(
+        *circled.procedure(),
+        ApproachProcedure::Icao(ApproachType::Ils)
+    );
+    assert_eq!(*circled.aerodrome().unwrap(), "YSBK");
     assert!(circled.circled());
     assert!(!straight_in.circled());
     assert_ne!(straight_in, circled);
@@ -335,12 +339,28 @@ fn an_approach_is_built_from_the_re_exported_approach_types() {
         ApproachType::RnpApch {
             minima: RnpApchMinima::Lpv,
         },
-        LocationIndicator::parse("YSBK").unwrap(),
+        Some(LocationIndicator::parse("YSBK").unwrap()),
         false,
     );
     // A 3D procedure, flown without circling.
-    assert!(approach.procedure().is_3d());
+    assert!(matches!(approach.procedure(), ApproachProcedure::Icao(t) if t.is_3d()));
     assert!(!approach.circled());
+}
+
+#[test]
+fn an_approach_may_be_of_a_type_an_authority_declares() {
+    let procedure = ApproachProcedure::Authority {
+        authority: AuthorityId::new("XX", "TEST").unwrap(),
+        id: TermId::new("own-approach"),
+    };
+    let approach = Approach::new(procedure.clone(), None, false);
+    assert_eq!(*approach.procedure(), procedure);
+}
+
+#[test]
+fn an_approach_may_record_no_aerodrome() {
+    let approach = Approach::new(ApproachType::Ils, None, false);
+    assert_eq!(approach.aerodrome(), None);
 }
 
 #[test]

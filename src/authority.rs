@@ -129,6 +129,29 @@ pub trait LicensingAuthority {
         Vec::new()
     }
 
+    /// The types of instrument approach procedure the authority declares
+    /// beyond ICAO's ([`ApproachType`](crate::entry::ApproachType)), each by
+    /// its id and its name in the authority's words, in the authority's
+    /// order. No ICAO type stands behind one, so it has no 2D or 3D class.
+    /// An entry's approach names one as
+    /// [`ApproachProcedure::Authority`](crate::entry::ApproachProcedure::Authority),
+    /// as decided on logbook-shared-kernel#81, and the authority's own checks
+    /// read it by matching both its `authority` to
+    /// [`id`](LicensingAuthority::id) and its `id`: a [`TermId`] means
+    /// something only within its own authority.
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// no id is listed twice. Nothing more is promised. No type is meant to
+    /// be one of ICAO's under another name, since a check that counts ICAO's
+    /// types would then miss it, but nothing ensures it; and an id may also
+    /// be a rating's, an endorsement's or a title of licence's, so a host
+    /// tells them apart by where the id is used, not by the id alone.
+    ///
+    /// None by default.
+    fn approach_types(&self) -> Vec<Term> {
+        Vec::new()
+    }
+
     /// Whether `held` is in force for the privilege `privilege` on `on`, for a
     /// pilot born on `date_of_birth`: the authority's rules over the dates the
     /// medical's document gives, the pilot's age, whether its last day counts,
@@ -760,8 +783,8 @@ pub enum RequirementKind {
 }
 
 /// Identifies one of an authority's terms: a category or class an aircraft
-/// counts as, something it requires to fly one, one of its totals, a title of licence, or a rating
-/// or endorsement. The
+/// counts as, something it requires to fly one, one of its totals, a title of licence, a rating
+/// or endorsement, or a type of instrument approach procedure. The
 /// authority's, stable, and opaque: the host matches on it, never on a
 /// term's name, so the authority can reword a name freely. Classification
 /// and totals share it, so a total can be identified as one of the
