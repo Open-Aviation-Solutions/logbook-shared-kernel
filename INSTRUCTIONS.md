@@ -41,7 +41,11 @@ wants the records without the interface):
   aircraft and its totals, so that the host matches on an id and never on a
   name; the titles of licence it issues (`LicenceTitleTerm`: Annex 1's under
   its own term, or its own with a minimum age), the ratings and endorsements it
-  issues (`ratings_and_endorsements`, each a `Term`), its name for the reference
+  issues (`ratings_and_endorsements`, each a `Term`), what it requires of
+  them to fly an aircraft (`Classification::requires`, each a
+  `RatingRequirement`, met by holding any one of its terms; decided on
+  [#77](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/77)),
+  its name for the reference
   number it knows a pilot by, with help text (`reference_number`, optional,
   a `ReferenceNumberTerm`), the types of instrument approach procedure it
   declares beyond ICAO's (`approach_types`, each a `Term`, none by default),

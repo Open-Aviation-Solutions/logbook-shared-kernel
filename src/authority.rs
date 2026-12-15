@@ -95,7 +95,8 @@ pub trait LicensingAuthority {
     /// its name in the authority's words, in the authority's order. A host
     /// may match the ones a pilot holds against what an aircraft requires
     /// ([`Classification::requires`]) by equal ids, to show whether they are
-    /// held; the checks stay the authority's own.
+    /// held: a requirement is held when any one of its terms
+    /// ([`RatingRequirement::any_of`]) is. The checks stay the authority's own.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// no id is listed twice, no id is also a title of licence's
@@ -862,10 +863,34 @@ pub struct ReferenceNumberTerm {
 pub struct Classification {
     /// Its category and class (CASR 1998 regs 61.015 and 61.020, say).
     pub counts_as: Vec<Term>,
-    /// What the authority requires for the aircraft beyond its category
-    /// and class: a design feature endorsement (CASR 1998 reg 61.755), say.
-    pub requires: Vec<Term>,
+    /// The ratings and endorsements the authority requires to fly the
+    /// aircraft, each met by any one of its terms: an appropriate aircraft
+    /// class rating (CASR 1998 reg 61.375(3)), which for an aeroplane in the
+    /// single-engine aeroplane class either the single-engine or the
+    /// multi-engine aeroplane class rating is (reg 61.375(4)), or a design
+    /// feature endorsement (reg 61.755), say.
+    pub requires: Vec<RatingRequirement>,
     pub cautions: Vec<String>,
+}
+
+/// A rating or endorsement that an authority requires to fly an aircraft
+/// ([`Classification::requires`]), met by holding any one of its terms. The
+/// name, and the shape, were decided on
+/// [logbook-shared-kernel#77](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/77):
+/// Part 61 has no word for ratings and endorsements alone. It is not the
+/// requirement an authority checks the currency of ([`Requirement`]).
+///
+/// A host shows one with more than one term as its terms' names joined by
+/// "or" ("single-engine aeroplane class rating or multi-engine aeroplane
+/// class rating"), and, where it names what is not held, names the first.
+///
+/// What a host may rely on, which the authority keeps and nothing checks:
+/// `any_of` is not empty.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RatingRequirement {
+    /// The ratings and endorsements any one of which meets it, the first
+    /// being the one to name when none is held.
+    pub any_of: Vec<Term>,
 }
 
 /// A problem with an authority's information on a record.

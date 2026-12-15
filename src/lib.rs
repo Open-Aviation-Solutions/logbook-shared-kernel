@@ -29,8 +29,9 @@ pub use authority::{
     Grant, HeldLicenceTitle, HeldMedical, LicenceProblem, LicenceProblemAt, LicenceTitleId,
     LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority, Measure, MedicalCaution,
     MedicalDate, MedicalTerm, MigrationRefused, Privilege, PrivilegeId, PrivilegePart, Problem,
-    ProblemAt, ProblemKind, Question, Questions, QuestionsError, ReferenceNumberTerm, Requirement,
-    RequirementId, RequirementKind, RequirementSet, Term, TermId, Total,
+    ProblemAt, ProblemKind, Question, Questions, QuestionsError, RatingRequirement,
+    ReferenceNumberTerm, Requirement, RequirementId, RequirementKind, RequirementSet, Term, TermId,
+    Total,
 };
 
 pub use entry::{
