@@ -10,7 +10,6 @@
 
 mod aircraft_characteristic;
 mod approach;
-mod authority_id;
 mod authority_specific_information;
 mod day_night;
 mod instrument_time;
@@ -28,10 +27,9 @@ use uuid::Uuid;
 pub use aircraft_characteristic::AircraftCharacteristic;
 pub use aircraft_type_descriptions::AircraftDescription;
 pub use approach::{Approach, ApproachProcedure};
-pub use authority_id::AuthorityId;
 pub use authority_specific_information::AuthoritySpecificInformation;
 pub use day_night::DayNight;
-pub use icao_shared_kernel::{ApproachType, RnpApchMinima};
+pub use icao_shared_kernel::{ApproachType, AuthorityId, RnpApchMinima};
 pub use instrument_time::InstrumentTime;
 pub use logbook::{Assessment, AssessmentId, Logbook};
 pub use record::Record;
