@@ -144,14 +144,23 @@ pub enum RequirementResult {
     Pilot { detail: PilotDetail, met: bool },
     /// It rests on an assessment passed.
     Assessment {
-        /// Over aircraft of every type.
+        /// Over every assessment that counts. Where one counts only for the
+        /// type of aircraft it was in, that is only those whose type can be
+        /// listed in `by_type`: one in an aircraft with no type designator
+        /// (`ZZZZ`), or in a device, is left out. So with no type listed the
+        /// result is not current. The authority keeps this, and nothing
+        /// checks it.
         result: CurrencyResult,
         /// Where an assessment counts only for the type of aircraft it was in
         /// (CASR 1998 reg 61.115(1)(a), "in the same type of aircraft"): each
-        /// type with a result that is current, once. Otherwise empty.
+        /// type with a result that is current, once. When it is not empty the
+        /// host shows the types, since the requirement being met does not
+        /// cover a type that is not listed.
         ///
-        /// When it is not empty the host shows the types, since the
-        /// requirement being met does not cover a type that is not listed.
+        /// Empty beside a `result` that is current: the assessment is not
+        /// limited by type. An authority that limits it in another way than
+        /// by type designator leaves this empty too, and states the limit in
+        /// the requirement's [`note`](StudentPilotRequirement::note).
         by_type: Vec<(AircraftType, CurrencyResult)>,
         /// The answers to the authority's questions that say an assessment is
         /// of this kind, whether it was passed or not: at least one, as the
@@ -168,8 +177,11 @@ impl RequirementResult {
     /// Whether the requirement is met.
     ///
     /// An [`Assessment`](RequirementResult::Assessment) is met while its
-    /// `result` is current. With a `by_type`, that means in at least one type
-    /// of aircraft, and not in any type that is not listed there.
+    /// `result` is current. Where one counts only for the type of aircraft it
+    /// was in, that means in at least one type listed in its `by_type`, and
+    /// not in any type that is not listed there. Met with none listed, it is
+    /// not limited by type, unless the requirement's
+    /// [`note`](StudentPilotRequirement::note) states another limit.
     pub fn is_met(&self) -> bool {
         match self {
             Self::Pilot { met, .. } => *met,

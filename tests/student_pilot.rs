@@ -23,7 +23,7 @@ use time::macros::date;
 use time::{Date, Duration};
 
 mod common;
-use common::{assessment, c172, flight_parts};
+use common::{assessment, c172, flight_parts, session_parts};
 
 const TODAY: Date = date!(2026 - 12 - 21);
 const APPROVAL: &str = "An instructor must approve each flight.";
@@ -49,17 +49,22 @@ impl MadeUp {
         })
     }
 
+    /// The check, which counts only for the type it was in: one whose type
+    /// can't be listed does not count.
     fn check(&self, logbook: &Logbook, as_of: Date) -> RequirementResult {
         let answers = info(json!({"kind": "check"}));
-        let mut every_type = EventWindow::new(as_of, 20, 1);
+        let mut listable = EventWindow::new(as_of, 20, 1);
         let mut windows: Vec<(AircraftType, EventWindow)> = Vec::new();
         for passed in self.passed(logbook, &answers, as_of) {
-            every_type.record_assessment(passed);
             let entry = logbook.entries.iter().find(|e| *e.id() == passed.entry);
             let Some(Subject::Flight { aircraft, .. }) = entry.map(Entry::subject) else {
                 continue;
             };
             let flown = &aircraft.aircraft_type;
+            if flown.as_str() == "ZZZZ" {
+                continue;
+            }
+            listable.record_assessment(passed);
             let at = windows.iter().position(|(t, _)| t == flown);
             let at = at.unwrap_or_else(|| {
                 windows.push((flown.clone(), EventWindow::new(as_of, 20, 1)));
@@ -68,7 +73,7 @@ impl MadeUp {
             windows[at].1.record_assessment(passed);
         }
         RequirementResult::Assessment {
-            result: every_type.result(),
+            result: listable.result(),
             by_type: windows
                 .into_iter()
                 .map(|(flown, window)| (flown, window.result()))
@@ -429,6 +434,37 @@ fn a_check_is_met_while_current_in_at_least_one_type_and_names_each() {
     lapsed.fly(20, "C152", 0, json!({"kind": "check", "passed": true}));
     assert!(lapsed.checked_types().is_empty());
     assert!(!lapsed.result("check").is_met());
+}
+
+#[test]
+fn a_check_whose_type_cannot_be_listed_does_not_meet_it() {
+    let passed = json!({"kind": "check", "passed": true});
+    let mut undesignated = Student::new();
+    undesignated.fly(1, "ZZZZ", 0, passed.clone());
+
+    let mut in_a_device = Student::new();
+    let mut parts = session_parts("s", Capacity::DualInstruction);
+    parts.date = TODAY - Duration::days(1);
+    let session = Entry::new(parts).unwrap();
+    let mut check = assessment("s", &session);
+    check
+        .authority_information
+        .insert(id(), info(passed.clone()));
+    in_a_device.logbook.assessments.push(check);
+    in_a_device.logbook.entries.push(session);
+
+    for mut student in [undesignated, in_a_device] {
+        assert!(student.checked_types().is_empty());
+        assert!(!student.result("check").is_met());
+
+        student.fly(5, "C172", 0, passed.clone());
+        assert_eq!(student.checked_types(), ["C172"]);
+        let RequirementResult::Assessment { result, .. } = student.result("check") else {
+            panic!("not an assessment")
+        };
+        assert!(result.is_current());
+        assert_eq!(result.found, 1); // the listed type's alone
+    }
 }
 
 #[test]
