@@ -19,6 +19,7 @@ mod licence_titles;
 mod medicals;
 mod migration;
 mod questions;
+mod student_pilot;
 mod totals;
 pub mod window;
 
@@ -44,6 +45,10 @@ pub use migration::MigrationRefused;
 pub use questions::{
     Answer, Choice, ChoiceGroup, ChoiceKind, ChoicesLabels, Condition, Question, Questions,
     QuestionsError,
+};
+pub use student_pilot::{
+    PilotDetail, RequirementResult, SoloFlightTimeLimit, StudentPilotPrivilege,
+    StudentPilotRequirement,
 };
 pub use totals::{DateRange, Measure, Total};
 
@@ -314,7 +319,11 @@ pub trait LicensingAuthority {
     /// description, in the authority's words), its kind, and the regulation it
     /// is set by. Every one of them, whatever a pilot holds:
     /// [`requirements_for`](LicensingAuthority::requirements_for) answers
-    /// those that apply to a pilot.
+    /// those that apply to a pilot. A student pilot's requirements are not
+    /// among them, here or in `requirements_for` or
+    /// [`currency`](LicensingAuthority::currency): they come with their
+    /// results from
+    /// [`student_pilot_privileges`](LicensingAuthority::student_pilot_privileges).
     fn requirements(&self) -> Vec<Requirement>;
 
     /// The requirements that apply to a pilot who holds `held`, in the order
@@ -390,6 +399,53 @@ pub trait LicensingAuthority {
     /// without sorting. A privilege with no key is a group of its own. The
     /// authority keeps this, and nothing checks it.
     fn privileges_for(&self, held: &BTreeSet<TermId>) -> Vec<Privilege>;
+
+    /// What a pilot who holds no pilot licence may do as a student pilot, and
+    /// where they stand against each requirement for it on `as_of`, in the
+    /// authority's order. The host asks only when no pilot licence is
+    /// recorded, from any authority: an empty `held` does not say so to
+    /// [`privileges_for`](LicensingAuthority::privileges_for), as it is empty
+    /// too for a pilot whose licences are another authority's.
+    ///
+    /// A student pilot's privilege, unlike those of `privileges_for`, comes
+    /// from no licence or rating. The word is Annex 1's (2.2.1), which has a
+    /// student pilot meet "requirements prescribed by the Contracting State
+    /// concerned" and speaks of "the privileges granted" to one. The method
+    /// and its types were decided on
+    /// [#92](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/92).
+    ///
+    /// `reference_number` is the pilot's as recorded with this authority
+    /// ([`reference_number`](LicensingAuthority::reference_number)), and
+    /// `medicals` are every medical the pilot holds, as for
+    /// [`medical_cautions`](LicensingAuthority::medical_cautions). The
+    /// authority works out every result from what it is given, the medical's
+    /// included, and answers a detail that is not recorded as not met. The
+    /// host only shows them, and does not ask
+    /// [`medical_in_force`](LicensingAuthority::medical_in_force) about one.
+    ///
+    /// Listing one does not authorise a flight, even with every requirement
+    /// met: the host always shows what the records cannot
+    /// ([`StudentPilotPrivilege::records_cannot_show`]).
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// each privilege's id is answered once, and is not the id of any
+    /// privilege of `privileges_for`; and no requirement's id is that of one
+    /// of [`requirements`](LicensingAuthority::requirements). Two of these
+    /// privileges may rest on the same requirement, which then has the same id
+    /// and result in each.
+    ///
+    /// None by default.
+    fn student_pilot_privileges(
+        &self,
+        reference_number: Option<&str>,
+        date_of_birth: Option<Date>,
+        medicals: &[HeldMedical],
+        logbook: &Logbook,
+        as_of: Date,
+    ) -> Vec<StudentPilotPrivilege> {
+        let _ = (reference_number, date_of_birth, medicals, logbook, as_of);
+        Vec::new()
+    }
 
     /// Each requirement's result on a day.
     fn currency(&self, as_of: Date, logbook: &Logbook) -> Vec<(RequirementId, CurrencyResult)>;
@@ -624,7 +680,9 @@ impl Requirement {
 
 /// Identifies a privilege. The authority's, stable and opaque: it identifies
 /// the privilege across calls of
-/// [`privileges_for`](LicensingAuthority::privileges_for).
+/// [`privileges_for`](LicensingAuthority::privileges_for), or of
+/// [`student_pilot_privileges`](LicensingAuthority::student_pilot_privileges),
+/// which share no id.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct PrivilegeId(String);
 
@@ -717,8 +775,8 @@ impl Privilege {
     }
 }
 
-/// One part of a [`Privilege`]: one of the ways it is exercised, "As pilot in
-/// command" or "With a passenger", say.
+/// One part of a [`Privilege`] or of a [`StudentPilotPrivilege`]: one of the
+/// ways it is exercised, "As pilot in command" or "With a passenger", say.
 ///
 /// A part rests on all of its requirements. One that several parts rest on is
 /// repeated in each, so each part's status stands alone; a privilege rests on
@@ -734,9 +792,11 @@ impl Privilege {
 pub struct PrivilegePart {
     /// Its name, in the authority's words.
     pub name: String,
-    /// Every requirement it rests on: all of them, each one of
-    /// [`requirements_for`](LicensingAuthority::requirements_for) for what is
-    /// held. An empty list means nothing recorded lapses it.
+    /// Every requirement it rests on: all of them. In a [`Privilege`], each is
+    /// one of [`requirements_for`](LicensingAuthority::requirements_for) for
+    /// what is held; in a [`StudentPilotPrivilege`], each is one of its own
+    /// [`requirements`](StudentPilotPrivilege::requirements). An empty list
+    /// means nothing recorded lapses it.
     pub rests_on: Vec<RequirementId>,
 }
 

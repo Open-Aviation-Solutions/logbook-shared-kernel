@@ -28,10 +28,11 @@ pub use authority::{
     CurrencyResult, DateRange, EntryAccumulator, EntryField, EventWindow, EventsNoun, Expiry,
     Grant, HeldLicenceTitle, HeldMedical, LicenceProblem, LicenceProblemAt, LicenceTitleId,
     LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority, Measure, MedicalCaution,
-    MedicalDate, MedicalTerm, MigrationRefused, Privilege, PrivilegeId, PrivilegePart, Problem,
-    ProblemAt, ProblemKind, Question, Questions, QuestionsError, RatingRequirement,
-    ReferenceNumberTerm, Requirement, RequirementId, RequirementKind, RequirementSet, Term, TermId,
-    Total,
+    MedicalDate, MedicalTerm, MigrationRefused, PilotDetail, Privilege, PrivilegeId, PrivilegePart,
+    Problem, ProblemAt, ProblemKind, Question, Questions, QuestionsError, RatingRequirement,
+    ReferenceNumberTerm, Requirement, RequirementId, RequirementKind, RequirementResult,
+    RequirementSet, SoloFlightTimeLimit, StudentPilotPrivilege, StudentPilotRequirement, Term,
+    TermId, Total,
 };
 
 pub use entry::{

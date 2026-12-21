@@ -40,6 +40,30 @@ impl AuthoritySpecificInformation {
             .and_then(|version| u32::try_from(version).ok())
     }
 
+    /// Whether the information holds every one of `answers`, each under the
+    /// same key with an equal value: whether an assessment is of the kind that
+    /// [`RequirementResult::Assessment`](crate::authority::RequirementResult::Assessment)'s
+    /// `answers` describe, say, whatever else its information holds. The
+    /// version ([`VERSION_KEY`](Self::VERSION_KEY)) is not an answer, and is
+    /// not compared.
+    ///
+    /// The answers are compared as they are stored, so stored information of
+    /// an older version is migrated first
+    /// ([`migrate_information`](crate::authority::LicensingAuthority::migrate_information)).
+    ///
+    /// False when `answers` holds no answer, as that describes nothing, and
+    /// when either is not a JSON object.
+    pub fn holds_answers(&self, answers: &AuthoritySpecificInformation) -> bool {
+        let (Some(held), Some(answers)) = (self.0.as_object(), answers.0.as_object()) else {
+            return false;
+        };
+        let mut answers = answers
+            .iter()
+            .filter(|(key, _)| *key != Self::VERSION_KEY)
+            .peekable();
+        answers.peek().is_some() && answers.all(|(key, answer)| held.get(key) == Some(answer))
+    }
+
     pub fn value(&self) -> &serde_json::Value {
         &self.0
     }
