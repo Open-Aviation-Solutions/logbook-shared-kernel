@@ -73,7 +73,11 @@ wants the records without the interface):
   privileges a licence and its ratings carry, each in parts that rest on
   requirements and with the medicals any one of which satisfies it
   (`privileges_for`; the host works out their status from `currency` and
-  `medical_in_force`); the
+  `medical_in_force`); what a pilot with no pilot licence may do as a student
+  pilot (`student_pilot_privileges`, each a `StudentPilotPrivilege` with
+  requirements of its own, whose results the authority works out, and a text
+  for what the records cannot show; none by default; decided on
+  [#92](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/92)); the
   accumulator and check traits, the event window and `CurrencyResult` (with
   its `Expiry`: on a date, or never), so each authority writes its currency
   checks over the same machinery; the fields of the entry it asks only on a
