@@ -25,14 +25,15 @@ pub use authority::{
     entry_field_applies, licence_title_problems, run, run_assessments, Answer,
     AssessmentAccumulator, AssessmentCurrencyCheck, AuthorityTotal, Choice, ChoiceGroup,
     ChoiceKind, ChoicesLabels, Classification, Condition, Contribution, CurrencyCheck,
-    CurrencyResult, DateRange, EntryAccumulator, EntryField, EventWindow, EventsNoun, Expiry,
-    Grant, HeldLicenceTitle, HeldMedical, LicenceProblem, LicenceProblemAt, LicenceTitleId,
-    LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority, Measure, MedicalCaution,
-    MedicalDate, MedicalTerm, MigrationRefused, PilotDetail, Privilege, PrivilegeId, PrivilegePart,
-    Problem, ProblemAt, ProblemKind, Question, Questions, QuestionsError, RatingRequirement,
-    ReferenceNumberTerm, Requirement, RequirementId, RequirementKind, RequirementResult,
-    RequirementSet, SoloFlightTimeLimit, StudentPilotPrivilege, StudentPilotRequirement, Term,
-    TermId, Total,
+    CurrencyResult, DateRange, EntryAccumulator, EntryField, EventWindow, EventsNoun,
+    ExaminationTerm, Expiry, Grant, HeldLicenceTitle, HeldMedical, LicenceProblem,
+    LicenceProblemAt, LicenceTitleId, LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority,
+    Measure, MedicalCaution, MedicalDate, MedicalTerm, MigrationRefused, PassedExamination,
+    PilotDetail, Privilege, PrivilegeId, PrivilegePart, Problem, ProblemAt, ProblemKind, Question,
+    Questions, QuestionsError, RatingRequirement, ReferenceNumberTerm, Requirement,
+    RequirementForGrant, RequirementId, RequirementKind, RequirementResult, RequirementSet,
+    RequirementsForGrant, RequirementsForGrantId, SoloFlightTimeLimit, StudentPilotPrivilege,
+    StudentPilotRequirement, Term, TermId, Total,
 };
 
 pub use entry::{

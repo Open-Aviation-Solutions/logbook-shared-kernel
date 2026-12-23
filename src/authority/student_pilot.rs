@@ -16,7 +16,7 @@
 use icao_shared_kernel::{AircraftType, FlightDuration};
 use time::Date;
 
-use super::{CurrencyResult, PrivilegeId, PrivilegePart, RequirementId};
+use super::{CurrencyResult, PrivilegeId, PrivilegePart, RequirementId, TermId};
 use crate::entry::AuthoritySpecificInformation;
 
 /// One thing a student pilot may do, in the authority's words, split into its
@@ -129,9 +129,10 @@ impl StudentPilotRequirement {
     }
 }
 
-/// Whether a student pilot's requirement is met, by what the pilot records to
-/// meet it, so that the host can say what to do without reading an
-/// authority's ids. The name is the kernel's own, as decided on
+/// Whether a requirement, a student pilot's or one for the grant of a licence
+/// ([`RequirementForGrant`](super::RequirementForGrant)), is met, by what the
+/// pilot records to meet it, so that the host can say what to do without
+/// reading an authority's ids. The name is the kernel's own, as decided on
 /// [#92](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/92).
 ///
 /// Non-exhaustive, so that a kind of result an authority needs later is not a
@@ -171,6 +172,28 @@ pub enum RequirementResult {
     },
     /// It limits solo flight time.
     SoloFlightTime(SoloFlightTimeLimit),
+    /// It rests on an aeronautical knowledge examination passed (CASR 1998 reg
+    /// 61.475(2)(a), say).
+    Examination {
+        /// One of the authority's
+        /// [`examinations`](super::LicensingAuthority::examinations), which the
+        /// host records a pass of.
+        id: TermId,
+        /// The day it was passed, by the day asked about. `None`: no pass is
+        /// recorded, or none that the authority still counts, which the
+        /// requirement's note then says.
+        date_passed: Option<Date>,
+    },
+    /// It is a minimum of flight time to have completed: "completed at least 25
+    /// hours of flight time as pilot" (CASR 1998 reg 61.475(2)(d)), say. The
+    /// requirement's name says which flight time. Unlike a
+    /// [`SoloFlightTime`](RequirementResult::SoloFlightTime) limit, it is there
+    /// to be reached.
+    FlightTime {
+        /// What counts towards it, which may be more than is required.
+        completed: FlightDuration,
+        required: FlightDuration,
+    },
 }
 
 impl RequirementResult {
@@ -182,11 +205,20 @@ impl RequirementResult {
     /// not in any type that is not listed there. Met with none listed, it is
     /// not limited by type, unless the requirement's
     /// [`note`](StudentPilotRequirement::note) states another limit.
+    ///
+    /// An [`Examination`](RequirementResult::Examination) is met when it has a
+    /// date passed, and a [`FlightTime`](RequirementResult::FlightTime) once
+    /// exactly what is required is completed.
     pub fn is_met(&self) -> bool {
         match self {
             Self::Pilot { met, .. } => *met,
             Self::Assessment { result, .. } => result.is_current(),
             Self::SoloFlightTime(limit) => limit.is_met(),
+            Self::Examination { date_passed, .. } => date_passed.is_some(),
+            Self::FlightTime {
+                completed,
+                required,
+            } => completed >= required,
         }
     }
 }

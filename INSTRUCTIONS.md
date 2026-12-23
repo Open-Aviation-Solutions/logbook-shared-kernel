@@ -77,7 +77,15 @@ wants the records without the interface):
   pilot (`student_pilot_privileges`, each a `StudentPilotPrivilege` with
   requirements of its own, whose results the authority works out, and a text
   for what the records cannot show; none by default; decided on
-  [#92](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/92)); the
+  [#92](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/92)); what
+  a licence requires before it is granted, and how far the pilot has got
+  (`requirements_for_grant`, each a `RequirementsForGrant`, with the same kinds
+  of `RequirementResult` and a text for what the records cannot show; none by
+  default; asked, as the last is, only when no pilot licence is recorded), and
+  the aeronautical knowledge examinations its rules name (`examinations`, each
+  an `ExaminationTerm`, none by default), a pass of one being a
+  `PassedExamination`, which belongs to no entry (decided on
+  [#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94)); the
   accumulator and check traits, the event window and `CurrencyResult` (with
   its `Expiry`: on a date, or never), so each authority writes its currency
   checks over the same machinery; the fields of the entry it asks only on a

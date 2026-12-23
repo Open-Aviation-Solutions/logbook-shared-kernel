@@ -19,6 +19,7 @@ mod licence_titles;
 mod medicals;
 mod migration;
 mod questions;
+mod requirements_for_grant;
 mod student_pilot;
 mod totals;
 pub mod window;
@@ -45,6 +46,10 @@ pub use migration::MigrationRefused;
 pub use questions::{
     Answer, Choice, ChoiceGroup, ChoiceKind, ChoicesLabels, Condition, Question, Questions,
     QuestionsError,
+};
+pub use requirements_for_grant::{
+    ExaminationTerm, PassedExamination, RequirementForGrant, RequirementsForGrant,
+    RequirementsForGrantId,
 };
 pub use student_pilot::{
     PilotDetail, RequirementResult, SoloFlightTimeLimit, StudentPilotPrivilege,
@@ -155,6 +160,22 @@ pub trait LicensingAuthority {
     ///
     /// None by default.
     fn approach_types(&self) -> Vec<Term> {
+        Vec::new()
+    }
+
+    /// The aeronautical knowledge examinations the authority's rules name
+    /// (CASR 1998 reg 61.475(2)(a), say), each by its id, its name in the
+    /// authority's words and its regulation, in the authority's order. The host
+    /// offers them for the pilot to record one passed
+    /// ([`PassedExamination`]).
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// no id is listed twice, and an [`Examination`](RequirementResult::Examination)
+    /// result names one of these. An id may also be another kind of term's, so
+    /// a host tells them apart by where the id is used, not by the id alone.
+    ///
+    /// None by default.
+    fn examinations(&self) -> Vec<ExaminationTerm> {
         Vec::new()
     }
 
@@ -324,6 +345,8 @@ pub trait LicensingAuthority {
     /// [`currency`](LicensingAuthority::currency): they come with their
     /// results from
     /// [`student_pilot_privileges`](LicensingAuthority::student_pilot_privileges).
+    /// Nor are a licence's requirements for grant, which come with theirs from
+    /// [`requirements_for_grant`](LicensingAuthority::requirements_for_grant).
     fn requirements(&self) -> Vec<Requirement>;
 
     /// The requirements that apply to a pilot who holds `held`, in the order
@@ -444,6 +467,56 @@ pub trait LicensingAuthority {
         as_of: Date,
     ) -> Vec<StudentPilotPrivilege> {
         let _ = (reference_number, date_of_birth, medicals, logbook, as_of);
+        Vec::new()
+    }
+
+    /// What a licence requires before it is granted, and where the pilot
+    /// stands against each requirement on `as_of`: one [`RequirementsForGrant`]
+    /// for each licence the authority chooses to answer for, in its order. The
+    /// host passes no target. Decided on
+    /// [#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94).
+    ///
+    /// The inputs are those of
+    /// [`student_pilot_privileges`](LicensingAuthority::student_pilot_privileges),
+    /// with `examinations`: every examination passed that is recorded with
+    /// this authority. The authority works out every result, and answers what
+    /// is not recorded as not met. An id that is not one of
+    /// [`examinations`](LicensingAuthority::examinations) meets nothing.
+    ///
+    /// What the pilot holds is not among the inputs, so the authority cannot
+    /// leave out a licence already held: as for `student_pilot_privileges`,
+    /// the host asks only when no pilot licence is recorded, from any
+    /// authority.
+    ///
+    /// Every requirement being met does not say that the licence will be
+    /// granted, or that a flight test may be taken: the host always shows what
+    /// the records cannot ([`RequirementsForGrant::records_cannot_show`]).
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// each [`RequirementsForGrant::id`] is answered once; and no
+    /// requirement's id is that of one of
+    /// [`requirements`](LicensingAuthority::requirements) or of
+    /// `student_pilot_privileges`. Two licences may have the same requirement,
+    /// which then has the same id and result in each.
+    ///
+    /// None by default.
+    fn requirements_for_grant(
+        &self,
+        reference_number: Option<&str>,
+        date_of_birth: Option<Date>,
+        medicals: &[HeldMedical],
+        examinations: &[PassedExamination],
+        logbook: &Logbook,
+        as_of: Date,
+    ) -> Vec<RequirementsForGrant> {
+        let _ = (
+            reference_number,
+            date_of_birth,
+            medicals,
+            examinations,
+            logbook,
+            as_of,
+        );
         Vec::new()
     }
 
@@ -876,7 +949,8 @@ pub enum RequirementKind {
 
 /// Identifies one of an authority's terms: a category or class an aircraft
 /// counts as, something it requires to fly one, one of its totals, a title of licence, a rating
-/// or endorsement, or a type of instrument approach procedure. The
+/// or endorsement, a type of instrument approach procedure, or an aeronautical
+/// knowledge examination. The
 /// authority's, stable, and opaque: the host matches on it, never on a
 /// term's name, so the authority can reword a name freely. Classification
 /// and totals share it, so a total can be identified as one of the

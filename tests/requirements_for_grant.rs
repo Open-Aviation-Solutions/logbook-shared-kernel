@@ -1,0 +1,370 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! A licence's requirements for grant, over a made-up authority whose rules
+//! are no State's: it answers each kind of requirement CASR 1998 reg 61.475
+//! has, with numbers of its own.
+
+use std::collections::BTreeSet;
+
+use icao_shared_kernel::{Capacity, FlightDuration, MinimumAges};
+use logbook_shared_kernel::authority::window::add_months_clamped;
+use logbook_shared_kernel::{
+    AircraftCharacteristic, AircraftDescription, AuthorityId, AuthoritySpecificInformation,
+    AuthorityTotal, Classification, CurrencyResult, DateRange, Entry, EventWindow, ExaminationTerm,
+    Expiry, HeldMedical, LicenceTitleTerm, LicensingAuthority, Logbook, PassedExamination,
+    PilotDetail, Privilege, PrivilegeId, Problem, Questions, Record, Requirement,
+    RequirementForGrant, RequirementId, RequirementResult, RequirementsForGrant,
+    RequirementsForGrantId, Subject, Term, TermId,
+};
+use serde_json::{json, Value};
+use time::macros::date;
+use time::{Date, Duration};
+
+mod common;
+use common::{assessment, flight_parts, session_parts};
+
+const TODAY: Date = date!(2026 - 12 - 23);
+const CERTIFICATION: &str = "The school must certify the training.";
+const ALL: [&str; 6] = ["age", "flight-time", "dual", "solo", "examination", "test"];
+
+/// The licence needs an age of 18, 4 hours of flight time, including 2 dual
+/// and 1 solo, an examination passed in the past 2 years, and a flight test.
+struct MadeUp(AuthorityId);
+
+impl MadeUp {
+    fn test(&self, logbook: &Logbook, as_of: Date) -> RequirementResult {
+        let answers = info(json!({"kind": "test"}));
+        let mut window = EventWindow::new(as_of, 0, 1);
+        let of_kind = logbook.assessments.iter().filter(|a| {
+            let information = a.authority_information.get(&self.0);
+            a.date <= as_of
+                && information
+                    .is_some_and(|i| i.holds_answers(&answers) && i.value()["passed"] == true)
+        });
+        of_kind.for_each(|passed| window.record_assessment(passed));
+        let mut result = window.result();
+        result.expiry = result.expiry.map(|_| Expiry::Never);
+        RequirementResult::Assessment {
+            result,
+            by_type: Vec::new(),
+            answers,
+        }
+    }
+}
+
+impl LicensingAuthority for MadeUp {
+    fn examinations(&self) -> Vec<ExaminationTerm> {
+        vec![ExaminationTerm::new(
+            TermId::new("licence-examination"),
+            "Knowledge examination",
+            "rule 5",
+        )]
+    }
+
+    fn requirements_for_grant(
+        &self,
+        _: Option<&str>,
+        date_of_birth: Option<Date>,
+        _: &[HeldMedical],
+        examinations: &[PassedExamination],
+        logbook: &Logbook,
+        as_of: Date,
+    ) -> Vec<RequirementsForGrant> {
+        // Flights only: a session has no flight time.
+        let hours = |required: i64, counts: fn(Capacity, bool) -> bool| {
+            let counted = logbook.entries.iter().filter(|e| match e.subject() {
+                Subject::Flight { sole_occupant, .. } => {
+                    e.date() <= as_of && counts(e.capacity(), *sole_occupant)
+                }
+                Subject::Session { .. } => false,
+            });
+            RequirementResult::FlightTime {
+                completed: minutes(counted.map(|e| e.flight_time().total_minutes()).sum()),
+                required: minutes(required * 60),
+            }
+        };
+        let examination = TermId::new("licence-examination");
+        let counted_from = add_months_clamped(as_of, -24).unwrap();
+        let date_passed = examinations
+            .iter()
+            .filter(|passed| passed.id == examination)
+            .map(|passed| passed.date_passed)
+            .filter(|day| (counted_from..=as_of).contains(day))
+            .max();
+        let of_age = date_of_birth
+            .and_then(|born| add_months_clamped(born, 18 * 12))
+            .is_some_and(|birthday| birthday <= as_of);
+        let row = |id: &str, regulation, result| {
+            RequirementForGrant::new(
+                RequirementId::new(id),
+                id,
+                "what meets it",
+                regulation,
+                result,
+            )
+        };
+        vec![RequirementsForGrant::new(
+            RequirementsForGrantId::new("licence-aeroplane"),
+            "Licence (aeroplane)",
+            "rule 1",
+            CERTIFICATION,
+            vec![
+                row(
+                    "age",
+                    "rule 2",
+                    RequirementResult::Pilot {
+                        detail: PilotDetail::DateOfBirth,
+                        met: of_age,
+                    },
+                ),
+                row("flight-time", "rule 3", hours(4, |_, _| true)),
+                row(
+                    "dual",
+                    "rule 3",
+                    hours(2, |capacity, _| capacity == Capacity::DualInstruction),
+                ),
+                row("solo", "rule 4", hours(1, |_, solo| solo)),
+                row(
+                    "examination",
+                    "rule 5",
+                    RequirementResult::Examination {
+                        id: examination,
+                        date_passed,
+                    },
+                )
+                .with_note("A pass counts for 2 years."),
+                row("test", "rule 6", self.test(logbook, as_of)),
+            ],
+        )]
+    }
+
+    fn id(&self) -> &AuthorityId {
+        &self.0
+    }
+    fn counts(&self, _: &Entry) -> bool {
+        true
+    }
+    fn classify(
+        &self,
+        _: &AircraftDescription,
+        _: &BTreeSet<AircraftCharacteristic>,
+    ) -> Option<Classification> {
+        None
+    }
+    fn licence_titles(&self) -> Vec<LicenceTitleTerm> {
+        Vec::new()
+    }
+    fn ratings_and_endorsements(&self) -> Vec<Term> {
+        Vec::new()
+    }
+    fn minimum_ages(&self) -> MinimumAges {
+        MinimumAges::default()
+    }
+    fn medical_in_force(&self, _: &HeldMedical, _: &PrivilegeId, _: Date, _: Date) -> bool {
+        false
+    }
+    fn requirements(&self) -> Vec<Requirement> {
+        Vec::new()
+    }
+    fn requirements_for(&self, _: &BTreeSet<TermId>) -> Vec<Requirement> {
+        Vec::new()
+    }
+    fn privileges_for(&self, _: &BTreeSet<TermId>) -> Vec<Privilege> {
+        Vec::new()
+    }
+    fn currency(&self, _: Date, _: &Logbook) -> Vec<(RequirementId, CurrencyResult)> {
+        Vec::new()
+    }
+    fn totals(&self, _: &Logbook, _: DateRange) -> Vec<AuthorityTotal> {
+        Vec::new()
+    }
+    fn questions_for(&self, _: Record) -> Questions {
+        Questions::new(1, Vec::new()).unwrap()
+    }
+    fn problems_for(&self, _: Record, _: &AuthoritySpecificInformation) -> Vec<Problem> {
+        Vec::new()
+    }
+}
+
+fn id() -> AuthorityId {
+    AuthorityId::new("XX", "TEST").unwrap()
+}
+
+fn info(value: Value) -> AuthoritySpecificInformation {
+    AuthoritySpecificInformation::new(value)
+}
+
+fn minutes(total: i64) -> FlightDuration {
+    FlightDuration::new(total).unwrap()
+}
+
+/// An applicant's records.
+#[derive(Default)]
+struct Applicant {
+    born: Option<Date>,
+    examinations: Vec<PassedExamination>,
+    logbook: Logbook,
+}
+
+impl Applicant {
+    /// A flight yesterday of `total` minutes, solo or dual, and an assessment
+    /// on it unless `assessed` is null.
+    fn fly(&mut self, total: i64, solo: bool, assessed: Value) {
+        let name = format!("e{}", self.logbook.entries.len());
+        let capacity = if solo {
+            Capacity::PilotInCommand
+        } else {
+            Capacity::DualInstruction
+        };
+        let mut parts = flight_parts(&name, capacity);
+        parts.date = TODAY - Duration::days(1);
+        parts.flight_time = minutes(total);
+        if let Subject::Flight { sole_occupant, .. } = &mut parts.subject {
+            *sole_occupant = solo;
+        }
+        let entry = Entry::new(parts).unwrap();
+        if !assessed.is_null() {
+            let mut a = assessment(&name, &entry);
+            a.authority_information.insert(id(), info(assessed));
+            self.logbook.assessments.push(a);
+        }
+        self.logbook.entries.push(entry);
+    }
+
+    fn pass(&mut self, id: &str, on: Date) {
+        let passed = PassedExamination::new(TermId::new(id), on);
+        self.examinations.push(passed);
+    }
+
+    /// Asked as a host asks, through the trait object.
+    fn asked(&self) -> RequirementsForGrant {
+        let authority: Box<dyn LicensingAuthority> = Box::new(MadeUp(id()));
+        let mut answered = authority.requirements_for_grant(
+            None,
+            self.born,
+            &[],
+            &self.examinations,
+            &self.logbook,
+            TODAY,
+        );
+        assert_eq!(answered.len(), 1);
+        answered.remove(0)
+    }
+
+    fn result(&self, id: &str) -> RequirementResult {
+        let rows = self.asked().requirements;
+        let row = rows.into_iter().find(|r| r.id.as_str() == id);
+        row.unwrap().result
+    }
+
+    fn met(&self) -> Vec<String> {
+        let rows = self.asked().requirements.into_iter();
+        rows.filter(|r| r.result.is_met())
+            .map(|r| r.id.as_str().to_owned())
+            .collect()
+    }
+}
+
+#[test]
+fn a_new_applicant_is_given_every_requirement_in_order_and_meets_none() {
+    let applicant = Applicant::default();
+    let asked = applicant.asked();
+    let ids: Vec<_> = asked.requirements.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(ids, ALL);
+    assert!(applicant.met().is_empty());
+    assert_eq!(asked.id.as_str(), "licence-aeroplane");
+    assert_eq!(asked.name, "Licence (aeroplane)");
+    assert_eq!(asked.regulation, "rule 1");
+    assert_eq!(asked.records_cannot_show, CERTIFICATION);
+}
+
+#[test]
+fn an_applicant_who_meets_every_requirement_is_still_told_what_the_records_cannot_show() {
+    let mut applicant = Applicant {
+        born: Some(date!(2008 - 12 - 23)), // 18 today
+        ..Applicant::default()
+    };
+    applicant.pass("licence-examination", TODAY);
+    applicant.fly(180, false, json!({"kind": "test", "passed": true}));
+    applicant.fly(60, true, Value::Null);
+    assert_eq!(applicant.met(), ALL);
+    assert_eq!(applicant.asked().records_cannot_show, CERTIFICATION);
+
+    applicant.born = Some(date!(2008 - 12 - 24));
+    assert_eq!(applicant.met(), ALL[1..]);
+}
+
+#[test]
+fn flight_time_is_met_once_exactly_what_is_required_is_completed() {
+    let mut applicant = Applicant::default();
+    let time = |completed, required| RequirementResult::FlightTime {
+        completed: minutes(completed),
+        required: minutes(required),
+    };
+    applicant.fly(119, false, Value::Null);
+    applicant.fly(59, true, Value::Null);
+    assert_eq!(applicant.result("flight-time"), time(178, 240));
+    assert_eq!(applicant.result("dual"), time(119, 120));
+    assert_eq!(applicant.result("solo"), time(59, 60));
+    assert!(applicant.met().is_empty());
+
+    applicant.fly(1, false, Value::Null);
+    assert_eq!(applicant.met(), ["dual"]);
+    applicant.fly(1, true, Value::Null);
+    assert_eq!(applicant.met(), ["dual", "solo"]);
+    applicant.fly(60, true, Value::Null);
+    assert_eq!(applicant.met(), ["flight-time", "dual", "solo"]);
+    assert_eq!(applicant.result("solo"), time(120, 60)); // more than required
+}
+
+#[test]
+fn a_session_in_a_device_is_not_flight_time() {
+    let mut applicant = Applicant::default();
+    let mut parts = session_parts("s", Capacity::DualInstruction);
+    parts.date = TODAY;
+    applicant.logbook.entries.push(Entry::new(parts).unwrap());
+    let RequirementResult::FlightTime { completed, .. } = applicant.result("flight-time") else {
+        panic!("not flight time")
+    };
+    assert_eq!(completed, minutes(0));
+}
+
+#[test]
+fn an_examination_names_one_the_authority_lists_and_the_day_it_was_passed() {
+    let listed = MadeUp(id()).examinations().remove(0);
+    let mut applicant = Applicant::default();
+    let result = |date_passed| RequirementResult::Examination {
+        id: listed.id.clone(),
+        date_passed,
+    };
+    assert_eq!(applicant.result("examination"), result(None));
+
+    applicant.pass("another-examination", TODAY);
+    applicant.pass(listed.id.as_str(), TODAY + Duration::days(1));
+    applicant.pass(listed.id.as_str(), date!(2024 - 12 - 22)); // too old to count
+    assert_eq!(applicant.result("examination"), result(None));
+    assert!(applicant.met().is_empty());
+
+    applicant.pass(listed.id.as_str(), date!(2024 - 12 - 23));
+    let passed = result(Some(date!(2024 - 12 - 23)));
+    assert_eq!(applicant.result("examination"), passed);
+    assert_eq!(applicant.met(), ["examination"]);
+}
+
+#[test]
+fn a_flight_test_is_met_when_passed_and_not_when_failed() {
+    let mut applicant = Applicant::default();
+    applicant.fly(30, false, json!({"kind": "test", "passed": false}));
+    assert!(!applicant.result("test").is_met());
+    applicant.fly(30, false, json!({"kind": "test", "passed": true}));
+    assert!(applicant.result("test").is_met());
+}
+
+#[test]
+fn a_note_is_kept_and_a_blank_one_is_none() {
+    let row = Applicant::default().asked().requirements.remove(4);
+    assert_eq!(row.note.as_deref(), Some("A pass counts for 2 years."));
+    assert_eq!(row.with_note(" \t").note, None);
+}
