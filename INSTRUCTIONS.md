@@ -84,14 +84,16 @@ wants the records without the interface):
   names every requirement for grant that has no result; none by default;
   the host gives it what the pilot holds, and the authority decides what to
   leave out for that), and
-  what its rules require an applicant to have demonstrated that belongs to no
-  flight (`demonstrations`, each a `DemonstrationTerm`, none by default): an
-  aeronautical knowledge examination passed or general English language
-  proficiency, say, which its `DemonstrationKind` tells apart for the host to
-  word; one that a pilot has demonstrated is a `RecordedDemonstration`, dated
+  the requirements that the pilot records as met, with a date
+  (`recordable_requirements`, each a `RecordableRequirement`, none by default):
+  an aeronautical knowledge examination passed or general English language
+  proficiency, say, which its `RecordableRequirementKind` tells apart for the
+  host to word; one that the pilot has recorded is a `RequirementMet`, dated
   the day the whole requirement was met, which a host stores as an object, with
-  no kind, so that a field can be added ("demonstration" is the kernel's own word; a demonstration of skill, a flight test, stays an
-  `Assessment` on its flight; decided on
+  no kind, so that a field can be added (those worked out from the logbook, the
+  medical or the date of birth, such as hours and age, are never among them, and
+  a demonstration of skill, a flight test, is an `Assessment` on its flight;
+  "requirement met" and "recordable" are the kernel's own words; decided on
   [#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94)); the
   accumulator and check traits, the event window and `CurrencyResult` (with
   its `Expiry`: on a date, or never), so each authority writes its currency

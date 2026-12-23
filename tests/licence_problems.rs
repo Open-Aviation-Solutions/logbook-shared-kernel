@@ -14,8 +14,8 @@ use logbook_shared_kernel::{
 use time::Date;
 
 /// An authority that leaves `licence_problems`, `medical_cautions`,
-/// `student_pilot_privileges`, `requirements_for_grant` and `demonstrations` as
-/// they are.
+/// `student_pilot_privileges`, `requirements_for_grant` and
+/// `recordable_requirements` as they are.
 struct Plain(AuthorityId);
 
 macro_rules! rest {
@@ -149,7 +149,7 @@ fn an_authority_that_does_not_override_it_has_no_student_pilot_privileges() {
 }
 
 #[test]
-fn an_authority_that_does_not_override_them_has_no_requirements_for_grant_or_demonstrations() {
+fn an_authority_that_does_not_override_them_has_no_requirements_for_grant_or_recordable_ones() {
     let a: Box<dyn LicensingAuthority> = Box::new(Plain(id()));
     let d = Date::from_calendar_date(2026, time::Month::December, 6).unwrap();
     assert!(a
@@ -163,7 +163,7 @@ fn an_authority_that_does_not_override_them_has_no_requirements_for_grant_or_dem
             d
         )
         .is_empty());
-    assert!(a.demonstrations().is_empty());
+    assert!(a.recordable_requirements().is_empty());
 }
 
 #[test]

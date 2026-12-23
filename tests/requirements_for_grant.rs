@@ -13,10 +13,10 @@ use icao_shared_kernel::{Capacity, FlightDuration, MinimumAges};
 use logbook_shared_kernel::authority::window::add_months_clamped;
 use logbook_shared_kernel::{
     AircraftCharacteristic, AircraftDescription, AuthorityId, AuthoritySpecificInformation,
-    AuthorityTotal, Classification, CurrencyResult, DateRange, DemonstrationKind,
-    DemonstrationTerm, Entry, EventWindow, Expiry, HeldMedical, LicenceTitleTerm,
-    LicensingAuthority, Logbook, PilotDetail, Privilege, PrivilegeId, Problem, Questions, Record,
-    RecordedDemonstration, Requirement, RequirementForGrant, RequirementId, RequirementResult,
+    AuthorityTotal, Classification, CurrencyResult, DateRange, Entry, EventWindow, Expiry,
+    HeldMedical, LicenceTitleTerm, LicensingAuthority, Logbook, PilotDetail, Privilege,
+    PrivilegeId, Problem, Questions, Record, RecordableRequirement, RecordableRequirementKind,
+    Requirement, RequirementForGrant, RequirementId, RequirementMet, RequirementResult,
     RequirementsForGrant, RequirementsForGrantId, Subject, Term, TermId,
 };
 use serde_json::{json, Value};
@@ -68,17 +68,17 @@ impl MadeUp {
 }
 
 impl LicensingAuthority for MadeUp {
-    fn demonstrations(&self) -> Vec<DemonstrationTerm> {
+    fn recordable_requirements(&self) -> Vec<RecordableRequirement> {
         vec![
-            DemonstrationTerm::new(
+            RecordableRequirement::new(
                 TermId::new("licence-examination"),
-                DemonstrationKind::Examination,
+                RecordableRequirementKind::Examination,
                 "Knowledge examination",
                 "rule 5",
             ),
-            DemonstrationTerm::new(
+            RecordableRequirement::new(
                 TermId::new("general-language"),
-                DemonstrationKind::LanguageProficiency,
+                RecordableRequirementKind::LanguageProficiency,
                 "General language proficiency",
                 "rule 9",
             ),
@@ -91,7 +91,7 @@ impl LicensingAuthority for MadeUp {
         _: Option<&str>,
         date_of_birth: Option<Date>,
         _: &[HeldMedical],
-        demonstrated: &[RecordedDemonstration],
+        requirements_met: &[RequirementMet],
         logbook: &Logbook,
         as_of: Date,
     ) -> Vec<RequirementsForGrant> {
@@ -112,15 +112,15 @@ impl LicensingAuthority for MadeUp {
             }
         };
         // The latest that counts, from `counted_from` if it lapses.
-        let demonstration = |id: &str, counted_from: Option<Date>| {
+        let recordable = |id: &str, counted_from: Option<Date>| {
             let id = TermId::new(id);
-            let date = demonstrated
+            let date = requirements_met
                 .iter()
-                .filter(|d| d.id == id && d.date <= as_of)
-                .map(|d| d.date)
+                .filter(|met| met.id == id && met.date <= as_of)
+                .map(|met| met.date)
                 .filter(|day| counted_from.is_none_or(|from| *day >= from))
                 .max();
-            RequirementResult::demonstration(id, date)
+            RequirementResult::recordable(id, date)
         };
         let of_age = date_of_birth
             .and_then(|born| add_months_clamped(born, 18 * 12))
@@ -158,14 +158,10 @@ impl LicensingAuthority for MadeUp {
                 row(
                     "examination",
                     "rule 5",
-                    demonstration("licence-examination", add_months_clamped(as_of, -24)),
+                    recordable("licence-examination", add_months_clamped(as_of, -24)),
                 )
                 .with_note("A pass counts for 2 years."),
-                row(
-                    "language",
-                    "rule 9",
-                    demonstration("general-language", None),
-                ),
+                row("language", "rule 9", recordable("general-language", None)),
                 row("test", "rule 6", self.test(logbook, as_of)),
             ],
         )]
@@ -236,7 +232,7 @@ fn minutes(total: i64) -> FlightDuration {
 struct Applicant {
     held: BTreeSet<TermId>,
     born: Option<Date>,
-    demonstrated: Vec<RecordedDemonstration>,
+    requirements_met: Vec<RequirementMet>,
     logbook: Logbook,
 }
 
@@ -265,9 +261,9 @@ impl Applicant {
         self.logbook.entries.push(entry);
     }
 
-    fn demonstrate(&mut self, id: &str, on: Date) {
-        let recorded = RecordedDemonstration::new(TermId::new(id), on);
-        self.demonstrated.push(recorded);
+    fn record_met(&mut self, id: &str, on: Date) {
+        let recorded = RequirementMet::new(TermId::new(id), on);
+        self.requirements_met.push(recorded);
     }
 
     /// Asked as a host asks, through the trait object.
@@ -278,7 +274,7 @@ impl Applicant {
             None,
             self.born,
             &[],
-            &self.demonstrated,
+            &self.requirements_met,
             &self.logbook,
             TODAY,
         )
@@ -334,8 +330,8 @@ fn an_applicant_who_meets_every_row_is_still_told_what_the_records_cannot_show()
         born: Some(date!(2008 - 12 - 23)), // 18 today
         ..Applicant::default()
     };
-    applicant.demonstrate("licence-examination", TODAY);
-    applicant.demonstrate("general-language", TODAY);
+    applicant.record_met("licence-examination", TODAY);
+    applicant.record_met("general-language", TODAY);
     applicant.fly(180, false, json!({"kind": "test", "passed": true}));
     applicant.fly(60, true, Value::Null);
     assert_eq!(applicant.met(), ALL);
@@ -381,13 +377,13 @@ fn a_session_in_a_device_is_not_flight_time() {
 }
 
 #[test]
-fn a_demonstration_names_one_the_authority_lists() {
-    let terms = MadeUp(id()).demonstrations();
-    let listed: Vec<_> = terms.into_iter().map(|term| term.id).collect();
+fn a_recordable_result_names_a_requirement_the_authority_lists() {
+    let listed = MadeUp(id()).recordable_requirements();
+    let listed: Vec<_> = listed.into_iter().map(|r| r.id).collect();
     let rows = Applicant::default().asked().requirements.into_iter();
     let named: Vec<_> = rows
         .filter_map(|row| match row.result {
-            RequirementResult::Demonstration { id, date, .. } => {
+            RequirementResult::Recordable { id, date, .. } => {
                 assert_eq!(date, None);
                 Some(id)
             }
@@ -398,19 +394,19 @@ fn a_demonstration_names_one_the_authority_lists() {
 }
 
 #[test]
-fn a_host_words_a_demonstration_by_the_kind_of_the_term_its_result_names() {
+fn a_host_words_a_recordable_result_by_the_kind_of_the_requirement_it_names() {
     let mut applicant = Applicant::default();
-    applicant.demonstrate("licence-examination", TODAY);
-    applicant.demonstrate("general-language", TODAY);
-    let terms = MadeUp(id()).demonstrations();
+    applicant.record_met("licence-examination", TODAY);
+    applicant.record_met("general-language", TODAY);
+    let listed = MadeUp(id()).recordable_requirements();
     let worded = |row: &str| {
-        let RequirementResult::Demonstration { id, .. } = applicant.result(row) else {
-            panic!("not a demonstration")
+        let RequirementResult::Recordable { id, .. } = applicant.result(row) else {
+            panic!("not recordable")
         };
-        let term = terms.iter().find(|term| term.id == id).unwrap();
-        match term.kind {
-            DemonstrationKind::Examination => "passed",
-            DemonstrationKind::LanguageProficiency => "met",
+        let requirement = listed.iter().find(|r| r.id == id).unwrap();
+        match requirement.kind {
+            RecordableRequirementKind::Examination => "passed",
+            RecordableRequirementKind::LanguageProficiency => "met",
             _ => "recorded", // a kind this host does not know
         }
     };
@@ -419,32 +415,32 @@ fn a_host_words_a_demonstration_by_the_kind_of_the_term_its_result_names() {
 }
 
 #[test]
-fn a_demonstration_that_lapses_is_met_only_while_the_authority_counts_it() {
+fn a_requirement_met_that_lapses_is_met_only_while_the_authority_counts_it() {
     let mut applicant = Applicant::default();
-    let result = |date| RequirementResult::demonstration(TermId::new("licence-examination"), date);
+    let result = |date| RequirementResult::recordable(TermId::new("licence-examination"), date);
     assert_eq!(applicant.result("examination"), result(None));
 
-    applicant.demonstrate("another-examination", TODAY);
-    applicant.demonstrate("licence-examination", TODAY + Duration::days(1));
-    applicant.demonstrate("licence-examination", date!(2024 - 12 - 22)); // too old to count
+    applicant.record_met("another-examination", TODAY);
+    applicant.record_met("licence-examination", TODAY + Duration::days(1));
+    applicant.record_met("licence-examination", date!(2024 - 12 - 22)); // too old to count
     assert_eq!(applicant.result("examination"), result(None));
     assert!(applicant.met().is_empty());
 
-    applicant.demonstrate("licence-examination", date!(2024 - 12 - 23));
+    applicant.record_met("licence-examination", date!(2024 - 12 - 23));
     let passed = result(Some(date!(2024 - 12 - 23)));
     assert_eq!(applicant.result("examination"), passed);
     assert_eq!(applicant.met(), ["examination"]);
 }
 
 #[test]
-fn a_demonstration_that_is_no_examination_is_met_from_the_day_it_was_made() {
+fn a_requirement_met_that_is_no_examination_counts_from_the_day_it_is_dated() {
     let mut applicant = Applicant::default();
-    let result = |date| RequirementResult::demonstration(TermId::new("general-language"), date);
-    applicant.demonstrate("general-language", TODAY + Duration::days(1));
+    let result = |date| RequirementResult::recordable(TermId::new("general-language"), date);
+    applicant.record_met("general-language", TODAY + Duration::days(1));
     assert_eq!(applicant.result("language"), result(None));
     assert!(applicant.met().is_empty());
 
-    applicant.demonstrate("general-language", date!(2010 - 01 - 31)); // it never lapses
+    applicant.record_met("general-language", date!(2010 - 01 - 31)); // it never lapses
     let assessed = result(Some(date!(2010 - 01 - 31)));
     assert_eq!(applicant.result("language"), assessed);
     assert_eq!(applicant.met(), ["language"]);

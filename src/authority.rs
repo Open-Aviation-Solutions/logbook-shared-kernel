@@ -48,7 +48,7 @@ pub use questions::{
     QuestionsError,
 };
 pub use requirements_for_grant::{
-    DemonstrationKind, DemonstrationTerm, RecordedDemonstration, RequirementForGrant,
+    RecordableRequirement, RecordableRequirementKind, RequirementForGrant, RequirementMet,
     RequirementsForGrant, RequirementsForGrantId,
 };
 pub use student_pilot::{
@@ -163,27 +163,30 @@ pub trait LicensingAuthority {
         Vec::new()
     }
 
-    /// What the authority's rules require an applicant to have demonstrated
-    /// that belongs to no flight: an aeronautical knowledge examination passed
-    /// (CASR 1998 reg 61.475(2)(a)), or general English language proficiency
-    /// (reg 61.265), say. Each is given by its id, its kind
-    /// ([`DemonstrationKind`]), its name in the authority's words and its
-    /// regulation, in the authority's order. The host offers them for the pilot
-    /// to record one with the day the whole requirement was met
-    /// ([`RecordedDemonstration`]), under the authority's names:
-    /// "demonstration" is the kernel's own word.
+    /// The requirements that the pilot records as met, with a date: an
+    /// aeronautical knowledge examination passed (CASR 1998 reg 61.475(2)(a)),
+    /// or general English language proficiency (reg 61.265), say. These are
+    /// what the pilot can record, whether recorded yet or not. Each is given by
+    /// its id, its kind ([`RecordableRequirementKind`]), its name in the
+    /// authority's words and its regulation, in the authority's order. The host
+    /// offers them, under those names, for the pilot to record one with the day
+    /// the whole requirement was met ([`RequirementMet`]).
     ///
-    /// A flight test is not listed. It is a demonstration of skill, which stays
-    /// an [`Assessment`] on its flight.
+    /// They are not all that a licence requires. Requirements worked out from
+    /// the logbook, the medical or the date of birth (hours, age) are never
+    /// among them: those are only rows of
+    /// [`requirements_for_grant`](LicensingAuthority::requirements_for_grant).
+    /// Nor is a demonstration of skill (a flight test), which is an
+    /// [`Assessment`] on its flight.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// no id is listed twice, and a
-    /// [`Demonstration`](RequirementResult::Demonstration) result names one of
-    /// these. An id may also be another kind of term's, so
-    /// a host tells them apart by where the id is used, not by the id alone.
+    /// [`Recordable`](RequirementResult::Recordable) result names one of these.
+    /// An id may also be another kind of term's, so a host tells them apart by
+    /// where the id is used, not by the id alone.
     ///
     /// None by default.
-    fn demonstrations(&self) -> Vec<DemonstrationTerm> {
+    fn recordable_requirements(&self) -> Vec<RecordableRequirement> {
         Vec::new()
     }
 
@@ -493,10 +496,13 @@ pub trait LicensingAuthority {
     ///
     /// The other inputs are those of
     /// [`student_pilot_privileges`](LicensingAuthority::student_pilot_privileges),
-    /// with `demonstrated`: everything demonstrated that is recorded with this
-    /// authority, on any day. The authority works out every result, and answers
-    /// what is not recorded as not met. An id that is not one of
-    /// [`demonstrations`](LicensingAuthority::demonstrations) meets nothing.
+    /// with `requirements_met`: every requirement that the pilot has recorded
+    /// as met with this authority, on any day, and only those: the host does
+    /// not work out others (hours, age) to add to them. The authority works out
+    /// every result, and answers what is not recorded as not met. An id that is
+    /// not one of
+    /// [`recordable_requirements`](LicensingAuthority::recordable_requirements)
+    /// meets nothing.
     ///
     /// Every requirement listed being met does not say that the licence will
     /// be granted, or that a flight test may be taken: the host always shows
@@ -518,7 +524,7 @@ pub trait LicensingAuthority {
         reference_number: Option<&str>,
         date_of_birth: Option<Date>,
         medicals: &[HeldMedical],
-        demonstrated: &[RecordedDemonstration],
+        requirements_met: &[RequirementMet],
         logbook: &Logbook,
         as_of: Date,
     ) -> Vec<RequirementsForGrant> {
@@ -527,7 +533,7 @@ pub trait LicensingAuthority {
             reference_number,
             date_of_birth,
             medicals,
-            demonstrated,
+            requirements_met,
             logbook,
             as_of,
         );
@@ -963,8 +969,8 @@ pub enum RequirementKind {
 
 /// Identifies one of an authority's terms: a category or class an aircraft
 /// counts as, something it requires to fly one, one of its totals, a title of licence, a rating
-/// or endorsement, a type of instrument approach procedure, or something an
-/// applicant demonstrates ([`DemonstrationTerm`]). The
+/// or endorsement, a type of instrument approach procedure, or a requirement
+/// that the pilot records as met ([`RecordableRequirement`]). The
 /// authority's, stable, and opaque: the host matches on it, never on a
 /// term's name, so the authority can reword a name freely. Classification
 /// and totals share it, so a total can be identified as one of the

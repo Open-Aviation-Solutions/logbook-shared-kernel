@@ -172,25 +172,26 @@ pub enum RequirementResult {
     },
     /// It limits solo flight time.
     SoloFlightTime(SoloFlightTimeLimit),
-    /// It rests on something demonstrated that belongs to no flight: an
-    /// aeronautical knowledge examination passed (CASR 1998 reg 61.475(2)(a)),
-    /// or general English language proficiency (reg 61.265), say. A flight
-    /// test, a demonstration of skill, is an
-    /// [`Assessment`](RequirementResult::Assessment).
+    /// It is one that the pilot records as met, with a date: an aeronautical
+    /// knowledge examination passed (CASR 1998 reg 61.475(2)(a)), or general
+    /// English language proficiency (reg 61.265), say. It is met only if it has
+    /// a `date`. A demonstration of skill (a flight test) is an
+    /// [`Assessment`](RequirementResult::Assessment), and hours and age are
+    /// never this: they are worked out.
     ///
-    /// Non-exhaustive, and built with [`RequirementResult::demonstration`], so
+    /// Non-exhaustive, and built with [`RequirementResult::recordable`], so
     /// that a field added later is not a breaking change: a level, say. A host
     /// matches it with `..`.
     #[non_exhaustive]
-    Demonstration {
+    Recordable {
         /// One of the authority's
-        /// [`demonstrations`](super::LicensingAuthority::demonstrations), which
-        /// the host records with its date
-        /// ([`RecordedDemonstration`](super::RecordedDemonstration)). The host
-        /// finds its [`kind`](super::DemonstrationTerm::kind) there.
+        /// [`recordable_requirements`](super::LicensingAuthority::recordable_requirements),
+        /// which the host records with its date
+        /// ([`RequirementMet`](super::RequirementMet)). The host finds its
+        /// [`kind`](super::RecordableRequirement::kind) there.
         id: TermId,
         /// The day the whole requirement was met
-        /// ([`RecordedDemonstration::date`](super::RecordedDemonstration::date)),
+        /// ([`RequirementMet::date`](super::RequirementMet::date)),
         /// by the day asked about. `None`: none is recorded, or none that the
         /// authority still counts, which the requirement's note then says.
         date: Option<Date>,
@@ -208,11 +209,12 @@ pub enum RequirementResult {
 }
 
 impl RequirementResult {
-    /// A [`Demonstration`](RequirementResult::Demonstration) of the authority's
-    /// `id`, on `date` if there is one that counts. An authority in another
-    /// crate builds the variant with this, as it is non-exhaustive.
-    pub fn demonstration(id: TermId, date: Option<Date>) -> Self {
-        Self::Demonstration { id, date }
+    /// The result of a requirement that the pilot records as met
+    /// ([`Recordable`](RequirementResult::Recordable)), by the authority's `id`
+    /// for it: met on `date`, or not met if that is `None`. An authority in
+    /// another crate builds the variant with this, as it is non-exhaustive.
+    pub fn recordable(id: TermId, date: Option<Date>) -> Self {
+        Self::Recordable { id, date }
     }
 
     /// Whether the requirement is met.
@@ -224,15 +226,15 @@ impl RequirementResult {
     /// not limited by type, unless the requirement's
     /// [`note`](StudentPilotRequirement::note) states another limit.
     ///
-    /// A [`Demonstration`](RequirementResult::Demonstration) is met when it has
-    /// a date, and a [`FlightTime`](RequirementResult::FlightTime) once exactly
+    /// A [`Recordable`](RequirementResult::Recordable) one is met when it has a
+    /// date, and a [`FlightTime`](RequirementResult::FlightTime) once exactly
     /// what is required is completed.
     pub fn is_met(&self) -> bool {
         match self {
             Self::Pilot { met, .. } => *met,
             Self::Assessment { result, .. } => result.is_current(),
             Self::SoloFlightTime(limit) => limit.is_met(),
-            Self::Demonstration { date, .. } => date.is_some(),
+            Self::Recordable { date, .. } => date.is_some(),
             Self::FlightTime {
                 completed,
                 required,

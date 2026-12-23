@@ -5,30 +5,33 @@
 //! What a licence requires before it is granted, and how far the pilot has
 //! got, as an authority answers it
 //! ([`requirements_for_grant`](super::LicensingAuthority::requirements_for_grant)),
-//! and what an applicant has demonstrated, on a day and on no flight, that some
-//! of those requirements rest on.
+//! and those of its requirements that the pilot records as met, with a date.
 //!
 //! "Requirements for grant" is Part 61's heading (CASR 1998 regs 61.475 and
 //! 61.515, say), as decided on
 //! [logbook-shared-kernel#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94).
 //! Annex 1's is "requirements for the issue of the licence" (2.3.1, say).
 //!
-//! A "demonstration" is the kernel's own word, from the same issue, for what
-//! belongs to no flight: an aeronautical knowledge examination passed (CASR 1998
-//! reg 61.475(2)(a)), or the general English language proficiency requirements
-//! met (regs 61.160(b)(iii) and 61.265), say. No regulation uses it for both, so
-//! the host shows the authority's name for each and never the word. It is taken
-//! from the verb: Annex 1 has an applicant have "demonstrated a level of
-//! knowledge" (2.3.1.2), and pilots "demonstrate the ability to speak and
-//! understand the language used for radiotelephony communications" (1.2.9.1);
-//! unit GEL of the Part 61 Manual of Standards (Schedule 2, Section 1), on
-//! general English, has a person "able to demonstrate her or his ability".
+//! Three things here are easily confused:
 //!
-//! A demonstration of skill, which Annex 1 also speaks of (2.1.6 and 2.7.1), is
-//! not one of these: a flight test stays an
+//! - a [`RequirementForGrant`] is a row: any one of a licence's requirements,
+//!   met or not, whatever its result rests on;
+//! - a [`RecordableRequirement`] is one that the pilot records as met, with a
+//!   date, as the authority lists it: an aeronautical knowledge examination
+//!   (CASR 1998 reg 61.475(2)(a)), or general English language proficiency
+//!   (regs 61.160(b)(iii) and 61.265), say. A row for one has a
+//!   [`RequirementResult::Recordable`];
+//! - a [`RequirementMet`] is one of those that the pilot has recorded.
+//!
+//! What is worked out from the logbook, the medical or the date of birth
+//! (hours, age) is only ever a row, and never one of the other two. Nor is a
+//! demonstration of skill (Annex 1, 2.1.6 and 2.7.1): a flight test is an
 //! [`Assessment`](crate::entry::Assessment) on its flight, and a requirement for
-//! it is a [`RequirementResult::Assessment`]. Nor is a medical examination,
-//! whose date is a [`MedicalDate`](super::MedicalDate) of the medical.
+//! it is a [`RequirementResult::Assessment`].
+//!
+//! "Requirement met" and "recordable" are the kernel's own words, from the same
+//! issue. No regulation has a word for an examination and language proficiency
+//! together, so the host shows the authority's name for each.
 
 use time::Date;
 
@@ -163,33 +166,37 @@ impl RequirementForGrant {
     }
 }
 
-/// Something the authority's rules require an applicant to have demonstrated
-/// that belongs to no flight, in its words
-/// ([`demonstrations`](super::LicensingAuthority::demonstrations)): an
-/// aeronautical knowledge examination, or general English language proficiency,
-/// say. Never a flight test, which is an
-/// [`Assessment`](crate::entry::Assessment) on its flight.
+/// A requirement that the pilot records as met, with a date, as the authority
+/// lists it
+/// ([`recordable_requirements`](super::LicensingAuthority::recordable_requirements)):
+/// an aeronautical knowledge examination, or general English language
+/// proficiency, say. It says what can be recorded, and not that it has been:
+/// one recorded is a [`RequirementMet`].
 ///
-/// Non-exhaustive, and built with [`DemonstrationTerm::new`], so that a field
-/// added later is not a breaking change.
+/// Never one worked out from the logbook, the medical or the date of birth
+/// (hours, age), and never a demonstration of skill (a flight test), which is
+/// an [`Assessment`](crate::entry::Assessment) on its flight.
+///
+/// Non-exhaustive, and built with [`RecordableRequirement::new`], so that a
+/// field added later is not a breaking change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct DemonstrationTerm {
-    /// Stable, as a host stores it with the date
-    /// ([`RecordedDemonstration::id`]).
+pub struct RecordableRequirement {
+    /// Stable, as a host stores it with the date ([`RequirementMet::id`]). A
+    /// row that rests on it has a [`RequirementId`] of its own.
     pub id: TermId,
     /// Its kind, by which a host words a result of it.
-    pub kind: DemonstrationKind,
+    pub kind: RecordableRequirementKind,
     /// Its name, in the authority's words, for display only.
     pub name: String,
     /// The regulation that requires it, or that it is set under.
     pub regulation: &'static str,
 }
 
-impl DemonstrationTerm {
+impl RecordableRequirement {
     pub fn new(
         id: TermId,
-        kind: DemonstrationKind,
+        kind: RecordableRequirementKind,
         name: impl Into<String>,
         regulation: &'static str,
     ) -> Self {
@@ -202,12 +209,14 @@ impl DemonstrationTerm {
     }
 }
 
-/// The kind of a [`DemonstrationTerm`], so that the host can word a result of
+/// The kind of a [`RecordableRequirement`], so that the host can word a result of
 /// it without reading an authority's ids: an examination is "passed", and
 /// language proficiency requirements are "met", say. The authority gives it as
-/// it lists the term. It is not stored with a [`RecordedDemonstration`]: the
+/// it lists the requirement. It is not stored with a [`RequirementMet`]: the
 /// host finds it by the id, among the authority's
-/// [`demonstrations`](super::LicensingAuthority::demonstrations). Decided on
+/// [`recordable_requirements`](super::LicensingAuthority::recordable_requirements).
+/// It is not a [`RequirementKind`](super::RequirementKind), which groups the
+/// requirements that currency is worked out for. Decided on
 /// [#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94).
 ///
 /// Non-exhaustive, so that a kind an authority needs later is not a breaking
@@ -215,7 +224,7 @@ impl DemonstrationTerm {
 /// met: "recorded", say.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
-pub enum DemonstrationKind {
+pub enum RecordableRequirementKind {
     /// An aeronautical knowledge examination (CASR 1998 reg 61.475(2)(a), say).
     /// Never a medical one.
     Examination,
@@ -224,26 +233,31 @@ pub enum DemonstrationKind {
     LanguageProficiency,
 }
 
-/// One of an authority's [`DemonstrationTerm`]s that a pilot has demonstrated,
-/// and the day, as recorded with that authority: an examination passed, say.
-/// It belongs to no entry. A flight test, a demonstration of skill, does, and
-/// is an [`Assessment`](crate::entry::Assessment) on its flight. Whether it
-/// still counts on a day is not stored: that is the authority's to answer.
+/// A requirement that the pilot has recorded as met, and the day: one of an
+/// authority's [`RecordableRequirement`]s, as recorded with that authority: an
+/// examination passed, say. It belongs to no entry. Whether it still
+/// counts on a day is not stored: that is the authority's to answer.
+///
+/// Not every requirement that is met is one of these. Those worked out from the
+/// logbook, the medical or the date of birth (hours, age) never are: whether
+/// one of them is met is in its [`RequirementResult`] alone. Nor is a
+/// demonstration of skill (a flight test), which is an
+/// [`Assessment`](crate::entry::Assessment) on its flight.
 ///
 /// This crate does not serialise it, and the stored spelling is the host's. A
 /// host stores each as an object with a member for each field,
-/// `{"id": "…", "date": "2026-12-01"}`, and not as a bare date or a pair, so
-/// that a field added later has a place: aviation English language proficiency
-/// has a level, which decides how long it is current (CASR 1998 reg 61.260),
-/// say.
+/// `{"id": "…", "date": "2026-12-01"}`, under `requirements_met`, say, and not
+/// as a bare date or a pair, so that a field added later has a place:
+/// aviation English language proficiency has a level, which decides how long it
+/// is current (CASR 1998 reg 61.260), say.
 ///
-/// Non-exhaustive, and built with [`RecordedDemonstration::new`], so that a
+/// Non-exhaustive, and built with [`RequirementMet::new`], so that a
 /// field added later is not a breaking change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct RecordedDemonstration {
+pub struct RequirementMet {
     /// The id of one of the authority's
-    /// [`demonstrations`](super::LicensingAuthority::demonstrations).
+    /// [`recordable_requirements`](super::LicensingAuthority::recordable_requirements).
     pub id: TermId,
     /// The day the whole requirement was met, which the host tells the pilot
     /// is the day to enter:
@@ -260,7 +274,7 @@ pub struct RecordedDemonstration {
     pub date: Date,
 }
 
-impl RecordedDemonstration {
+impl RequirementMet {
     pub fn new(id: TermId, date: Date) -> Self {
         Self { id, date }
     }
