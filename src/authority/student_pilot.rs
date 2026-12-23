@@ -172,17 +172,26 @@ pub enum RequirementResult {
     },
     /// It limits solo flight time.
     SoloFlightTime(SoloFlightTimeLimit),
-    /// It rests on an aeronautical knowledge examination passed (CASR 1998 reg
-    /// 61.475(2)(a), say).
-    Examination {
+    /// It rests on something demonstrated that belongs to no flight: an
+    /// aeronautical knowledge examination passed (CASR 1998 reg 61.475(2)(a)),
+    /// or general English language proficiency (reg 61.265), say. A flight
+    /// test, a demonstration of skill, is an
+    /// [`Assessment`](RequirementResult::Assessment).
+    ///
+    /// Non-exhaustive, and built with [`RequirementResult::demonstration`], so
+    /// that a field added later is not a breaking change: a level, say. A host
+    /// matches it with `..`.
+    #[non_exhaustive]
+    Demonstration {
         /// One of the authority's
-        /// [`examinations`](super::LicensingAuthority::examinations), which the
-        /// host records a pass of.
+        /// [`demonstrations`](super::LicensingAuthority::demonstrations), which
+        /// the host records with its date
+        /// ([`Demonstrated`](super::Demonstrated)).
         id: TermId,
-        /// The day it was passed, by the day asked about. `None`: no pass is
+        /// The day it was demonstrated, by the day asked about. `None`: none is
         /// recorded, or none that the authority still counts, which the
         /// requirement's note then says.
-        date_passed: Option<Date>,
+        date: Option<Date>,
     },
     /// It is a minimum of flight time to have completed: "completed at least 25
     /// hours of flight time as pilot" (CASR 1998 reg 61.475(2)(d)), say. The
@@ -197,6 +206,13 @@ pub enum RequirementResult {
 }
 
 impl RequirementResult {
+    /// A [`Demonstration`](RequirementResult::Demonstration) of the authority's
+    /// `id`, on `date` if there is one that counts. An authority in another
+    /// crate builds the variant with this, as it is non-exhaustive.
+    pub fn demonstration(id: TermId, date: Option<Date>) -> Self {
+        Self::Demonstration { id, date }
+    }
+
     /// Whether the requirement is met.
     ///
     /// An [`Assessment`](RequirementResult::Assessment) is met while its
@@ -206,15 +222,15 @@ impl RequirementResult {
     /// not limited by type, unless the requirement's
     /// [`note`](StudentPilotRequirement::note) states another limit.
     ///
-    /// An [`Examination`](RequirementResult::Examination) is met when it has a
-    /// date passed, and a [`FlightTime`](RequirementResult::FlightTime) once
-    /// exactly what is required is completed.
+    /// A [`Demonstration`](RequirementResult::Demonstration) is met when it has
+    /// a date, and a [`FlightTime`](RequirementResult::FlightTime) once exactly
+    /// what is required is completed.
     pub fn is_met(&self) -> bool {
         match self {
             Self::Pilot { met, .. } => *met,
             Self::Assessment { result, .. } => result.is_current(),
             Self::SoloFlightTime(limit) => limit.is_met(),
-            Self::Examination { date_passed, .. } => date_passed.is_some(),
+            Self::Demonstration { date, .. } => date.is_some(),
             Self::FlightTime {
                 completed,
                 required,

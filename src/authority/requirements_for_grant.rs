@@ -5,18 +5,30 @@
 //! What a licence requires before it is granted, and how far the pilot has
 //! got, as an authority answers it
 //! ([`requirements_for_grant`](super::LicensingAuthority::requirements_for_grant)),
-//! and the examinations that some of those requirements rest on.
+//! and what an applicant has demonstrated, on a day and on no flight, that some
+//! of those requirements rest on.
 //!
 //! "Requirements for grant" is Part 61's heading (CASR 1998 regs 61.475 and
 //! 61.515, say), as decided on
 //! [logbook-shared-kernel#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94).
 //! Annex 1's is "requirements for the issue of the licence" (2.3.1, say).
 //!
-//! An "examination" here is an aeronautical knowledge examination (CASR 1998
-//! reg 61.010), never a medical one
-//! ([`MedicalDate::Examination`](super::MedicalDate::Examination)). Annex 1
-//! names none: it asks an applicant to have "demonstrated a level of
-//! knowledge" (2.3.1.2).
+//! A "demonstration" is the kernel's own word, from the same issue, for what
+//! belongs to no flight: an aeronautical knowledge examination passed (CASR 1998
+//! reg 61.475(2)(a)), or the general English language proficiency requirements
+//! met (regs 61.160(b)(iii) and 61.265), say. No regulation uses it for both, so
+//! the host shows the authority's name for each and never the word. It is taken
+//! from the verb: Annex 1 has an applicant have "demonstrated a level of
+//! knowledge" (2.3.1.2), and pilots "demonstrate the ability to speak and
+//! understand the language used for radiotelephony communications" (1.2.9.1);
+//! unit GEL of the Part 61 Manual of Standards (Schedule 2, Section 1), on
+//! general English, has a person "able to demonstrate her or his ability".
+//!
+//! A demonstration of skill, which Annex 1 also speaks of (2.1.6 and 2.7.1), is
+//! not one of these: a flight test stays an
+//! [`Assessment`](crate::entry::Assessment) on its flight, and a requirement for
+//! it is a [`RequirementResult::Assessment`]. Nor is a medical examination,
+//! whose date is a [`MedicalDate`](super::MedicalDate) of the medical.
 
 use time::Date;
 
@@ -151,24 +163,27 @@ impl RequirementForGrant {
     }
 }
 
-/// An aeronautical knowledge examination the authority's rules name, in its
-/// words ([`examinations`](super::LicensingAuthority::examinations)).
+/// Something the authority's rules require an applicant to have demonstrated
+/// that belongs to no flight, in its words
+/// ([`demonstrations`](super::LicensingAuthority::demonstrations)): an
+/// aeronautical knowledge examination, or general English language proficiency,
+/// say. Never a flight test, which is an
+/// [`Assessment`](crate::entry::Assessment) on its flight.
 ///
-/// Non-exhaustive, and built with [`ExaminationTerm::new`], so that a field
+/// Non-exhaustive, and built with [`DemonstrationTerm::new`], so that a field
 /// added later is not a breaking change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct ExaminationTerm {
-    /// Stable, as a host stores it with a pass
-    /// ([`PassedExamination::id`]).
+pub struct DemonstrationTerm {
+    /// Stable, as a host stores it with the date ([`Demonstrated::id`]).
     pub id: TermId,
     /// Its name, in the authority's words, for display only.
     pub name: String,
-    /// The regulation that requires it to be passed, or that it is set under.
+    /// The regulation that requires it, or that it is set under.
     pub regulation: &'static str,
 }
 
-impl ExaminationTerm {
+impl DemonstrationTerm {
     pub fn new(id: TermId, name: impl Into<String>, regulation: &'static str) -> Self {
         Self {
             id,
@@ -178,26 +193,34 @@ impl ExaminationTerm {
     }
 }
 
-/// An aeronautical knowledge examination a pilot has passed, as recorded with
-/// one authority. It belongs to no entry, so it is no
-/// [`Assessment`](crate::entry::Assessment). Whether it still counts on a day
-/// is not stored: that is the authority's to answer.
+/// One of an authority's [`DemonstrationTerm`]s that a pilot has demonstrated,
+/// and the day, as recorded with that authority: an examination passed, say.
+/// It belongs to no entry. A flight test, a demonstration of skill, does, and
+/// is an [`Assessment`](crate::entry::Assessment) on its flight. Whether it
+/// still counts on a day is not stored: that is the authority's to answer.
 ///
-/// Non-exhaustive, and built with [`PassedExamination::new`], so that a field
-/// added later is not a breaking change.
+/// This crate does not serialise it, and the stored spelling is the host's. A
+/// host stores each as an object with a member for each field,
+/// `{"id": "…", "date": "2026-12-01"}`, and not as a bare date or a pair, so
+/// that a field added later has a place: aviation English language proficiency
+/// has a level, which decides how long it is current (CASR 1998 reg 61.260),
+/// say.
+///
+/// Non-exhaustive, and built with [`Demonstrated::new`], so that a field added
+/// later is not a breaking change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct PassedExamination {
+pub struct Demonstrated {
     /// The id of one of the authority's
-    /// [`examinations`](super::LicensingAuthority::examinations).
+    /// [`demonstrations`](super::LicensingAuthority::demonstrations).
     pub id: TermId,
-    /// The day it was passed: for one taken in parts, the day the last part
-    /// was.
-    pub date_passed: Date,
+    /// The day it was demonstrated: the day an examination was passed (for one
+    /// taken in parts, the last part) or an assessment conducted, say.
+    pub date: Date,
 }
 
-impl PassedExamination {
-    pub fn new(id: TermId, date_passed: Date) -> Self {
-        Self { id, date_passed }
+impl Demonstrated {
+    pub fn new(id: TermId, date: Date) -> Self {
+        Self { id, date }
     }
 }

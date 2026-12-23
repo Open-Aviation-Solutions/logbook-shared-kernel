@@ -48,7 +48,7 @@ pub use questions::{
     QuestionsError,
 };
 pub use requirements_for_grant::{
-    ExaminationTerm, PassedExamination, RequirementForGrant, RequirementsForGrant,
+    Demonstrated, DemonstrationTerm, RequirementForGrant, RequirementsForGrant,
     RequirementsForGrantId,
 };
 pub use student_pilot::{
@@ -163,19 +163,25 @@ pub trait LicensingAuthority {
         Vec::new()
     }
 
-    /// The aeronautical knowledge examinations the authority's rules name
-    /// (CASR 1998 reg 61.475(2)(a), say), each by its id, its name in the
-    /// authority's words and its regulation, in the authority's order. The host
-    /// offers them for the pilot to record one passed
-    /// ([`PassedExamination`]).
+    /// What the authority's rules require an applicant to have demonstrated
+    /// that belongs to no flight: an aeronautical knowledge examination passed
+    /// (CASR 1998 reg 61.475(2)(a)), or general English language proficiency
+    /// (reg 61.265), say. Each is given by its id, its name in the authority's
+    /// words and its regulation, in the authority's order. The host offers them
+    /// for the pilot to record one with its date ([`Demonstrated`]), under the
+    /// authority's names: "demonstration" is the kernel's own word.
+    ///
+    /// A flight test is not listed. It is a demonstration of skill, which stays
+    /// an [`Assessment`] on its flight.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
-    /// no id is listed twice, and an [`Examination`](RequirementResult::Examination)
-    /// result names one of these. An id may also be another kind of term's, so
+    /// no id is listed twice, and a
+    /// [`Demonstration`](RequirementResult::Demonstration) result names one of
+    /// these. An id may also be another kind of term's, so
     /// a host tells them apart by where the id is used, not by the id alone.
     ///
     /// None by default.
-    fn examinations(&self) -> Vec<ExaminationTerm> {
+    fn demonstrations(&self) -> Vec<DemonstrationTerm> {
         Vec::new()
     }
 
@@ -485,10 +491,10 @@ pub trait LicensingAuthority {
     ///
     /// The other inputs are those of
     /// [`student_pilot_privileges`](LicensingAuthority::student_pilot_privileges),
-    /// with `examinations`: every examination passed that is recorded with
-    /// this authority. The authority works out every result, and answers what
-    /// is not recorded as not met. An id that is not one of
-    /// [`examinations`](LicensingAuthority::examinations) meets nothing.
+    /// with `demonstrated`: everything demonstrated that is recorded with this
+    /// authority, on any day. The authority works out every result, and answers
+    /// what is not recorded as not met. An id that is not one of
+    /// [`demonstrations`](LicensingAuthority::demonstrations) meets nothing.
     ///
     /// Every requirement listed being met does not say that the licence will
     /// be granted, or that a flight test may be taken: the host always shows
@@ -510,7 +516,7 @@ pub trait LicensingAuthority {
         reference_number: Option<&str>,
         date_of_birth: Option<Date>,
         medicals: &[HeldMedical],
-        examinations: &[PassedExamination],
+        demonstrated: &[Demonstrated],
         logbook: &Logbook,
         as_of: Date,
     ) -> Vec<RequirementsForGrant> {
@@ -519,7 +525,7 @@ pub trait LicensingAuthority {
             reference_number,
             date_of_birth,
             medicals,
-            examinations,
+            demonstrated,
             logbook,
             as_of,
         );
@@ -955,8 +961,8 @@ pub enum RequirementKind {
 
 /// Identifies one of an authority's terms: a category or class an aircraft
 /// counts as, something it requires to fly one, one of its totals, a title of licence, a rating
-/// or endorsement, a type of instrument approach procedure, or an aeronautical
-/// knowledge examination. The
+/// or endorsement, a type of instrument approach procedure, or something an
+/// applicant demonstrates ([`DemonstrationTerm`]). The
 /// authority's, stable, and opaque: the host matches on it, never on a
 /// term's name, so the authority can reword a name freely. Classification
 /// and totals share it, so a total can be identified as one of the

@@ -13,8 +13,8 @@ use icao_shared_kernel::{Capacity, FlightDuration, MinimumAges};
 use logbook_shared_kernel::authority::window::add_months_clamped;
 use logbook_shared_kernel::{
     AircraftCharacteristic, AircraftDescription, AuthorityId, AuthoritySpecificInformation,
-    AuthorityTotal, Classification, CurrencyResult, DateRange, Entry, EventWindow, ExaminationTerm,
-    Expiry, HeldMedical, LicenceTitleTerm, LicensingAuthority, Logbook, PassedExamination,
+    AuthorityTotal, Classification, CurrencyResult, DateRange, Demonstrated, DemonstrationTerm,
+    Entry, EventWindow, Expiry, HeldMedical, LicenceTitleTerm, LicensingAuthority, Logbook,
     PilotDetail, Privilege, PrivilegeId, Problem, Questions, Record, Requirement,
     RequirementForGrant, RequirementId, RequirementResult, RequirementsForGrant,
     RequirementsForGrantId, Subject, Term, TermId,
@@ -29,11 +29,19 @@ use common::{assessment, flight_parts, session_parts};
 const TODAY: Date = date!(2026 - 12 - 23);
 const NOT_SHOWN: &str = "You must also have completed the training (rule 7). \
                          Before the test, the school must certify that you may take it (rule 8).";
-const ALL: [&str; 6] = ["age", "flight-time", "dual", "solo", "examination", "test"];
+const ALL: [&str; 7] = [
+    "age",
+    "flight-time",
+    "dual",
+    "solo",
+    "examination",
+    "language",
+    "test",
+];
 
 /// The licence needs an age of 18, 4 hours of flight time, including 2 dual
-/// and 1 solo, an examination passed in the past 2 years, and a flight test. It
-/// also needs completed training, which has no row, so the text for what the
+/// and 1 solo, an examination passed in the past 2 years, language proficiency
+/// assessed on any day, and a flight test. It also needs completed training, which has no row, so the text for what the
 /// records cannot show names it, apart from a condition of taking the test. A
 /// pilot who holds the licence is not told what it requires.
 struct MadeUp(AuthorityId);
@@ -60,12 +68,19 @@ impl MadeUp {
 }
 
 impl LicensingAuthority for MadeUp {
-    fn examinations(&self) -> Vec<ExaminationTerm> {
-        vec![ExaminationTerm::new(
-            TermId::new("licence-examination"),
-            "Knowledge examination",
-            "rule 5",
-        )]
+    fn demonstrations(&self) -> Vec<DemonstrationTerm> {
+        vec![
+            DemonstrationTerm::new(
+                TermId::new("licence-examination"),
+                "Knowledge examination",
+                "rule 5",
+            ),
+            DemonstrationTerm::new(
+                TermId::new("general-language"),
+                "General language proficiency",
+                "rule 9",
+            ),
+        ]
     }
 
     fn requirements_for_grant(
@@ -74,7 +89,7 @@ impl LicensingAuthority for MadeUp {
         _: Option<&str>,
         date_of_birth: Option<Date>,
         _: &[HeldMedical],
-        examinations: &[PassedExamination],
+        demonstrated: &[Demonstrated],
         logbook: &Logbook,
         as_of: Date,
     ) -> Vec<RequirementsForGrant> {
@@ -94,14 +109,17 @@ impl LicensingAuthority for MadeUp {
                 required: minutes(required * 60),
             }
         };
-        let examination = TermId::new("licence-examination");
-        let counted_from = add_months_clamped(as_of, -24).unwrap();
-        let date_passed = examinations
-            .iter()
-            .filter(|passed| passed.id == examination)
-            .map(|passed| passed.date_passed)
-            .filter(|day| (counted_from..=as_of).contains(day))
-            .max();
+        // The latest that counts, from `counted_from` if it lapses.
+        let demonstration = |id: &str, counted_from: Option<Date>| {
+            let id = TermId::new(id);
+            let date = demonstrated
+                .iter()
+                .filter(|d| d.id == id && d.date <= as_of)
+                .map(|d| d.date)
+                .filter(|day| counted_from.is_none_or(|from| *day >= from))
+                .max();
+            RequirementResult::demonstration(id, date)
+        };
         let of_age = date_of_birth
             .and_then(|born| add_months_clamped(born, 18 * 12))
             .is_some_and(|birthday| birthday <= as_of);
@@ -138,12 +156,14 @@ impl LicensingAuthority for MadeUp {
                 row(
                     "examination",
                     "rule 5",
-                    RequirementResult::Examination {
-                        id: examination,
-                        date_passed,
-                    },
+                    demonstration("licence-examination", add_months_clamped(as_of, -24)),
                 )
                 .with_note("A pass counts for 2 years."),
+                row(
+                    "language",
+                    "rule 9",
+                    demonstration("general-language", None),
+                ),
                 row("test", "rule 6", self.test(logbook, as_of)),
             ],
         )]
@@ -214,7 +234,7 @@ fn minutes(total: i64) -> FlightDuration {
 struct Applicant {
     held: BTreeSet<TermId>,
     born: Option<Date>,
-    examinations: Vec<PassedExamination>,
+    demonstrated: Vec<Demonstrated>,
     logbook: Logbook,
 }
 
@@ -243,9 +263,9 @@ impl Applicant {
         self.logbook.entries.push(entry);
     }
 
-    fn pass(&mut self, id: &str, on: Date) {
-        let passed = PassedExamination::new(TermId::new(id), on);
-        self.examinations.push(passed);
+    fn demonstrate(&mut self, id: &str, on: Date) {
+        let demonstrated = Demonstrated::new(TermId::new(id), on);
+        self.demonstrated.push(demonstrated);
     }
 
     /// Asked as a host asks, through the trait object.
@@ -256,7 +276,7 @@ impl Applicant {
             None,
             self.born,
             &[],
-            &self.examinations,
+            &self.demonstrated,
             &self.logbook,
             TODAY,
         )
@@ -312,7 +332,8 @@ fn an_applicant_who_meets_every_row_is_still_told_what_the_records_cannot_show()
         born: Some(date!(2008 - 12 - 23)), // 18 today
         ..Applicant::default()
     };
-    applicant.pass("licence-examination", TODAY);
+    applicant.demonstrate("licence-examination", TODAY);
+    applicant.demonstrate("general-language", TODAY);
     applicant.fly(180, false, json!({"kind": "test", "passed": true}));
     applicant.fly(60, true, Value::Null);
     assert_eq!(applicant.met(), ALL);
@@ -358,25 +379,52 @@ fn a_session_in_a_device_is_not_flight_time() {
 }
 
 #[test]
-fn an_examination_names_one_the_authority_lists_and_the_day_it_was_passed() {
-    let listed = MadeUp(id()).examinations().remove(0);
+fn a_demonstration_names_one_the_authority_lists() {
+    let terms = MadeUp(id()).demonstrations();
+    let listed: Vec<_> = terms.into_iter().map(|term| term.id).collect();
+    let rows = Applicant::default().asked().requirements.into_iter();
+    let named: Vec<_> = rows
+        .filter_map(|row| match row.result {
+            RequirementResult::Demonstration { id, date, .. } => {
+                assert_eq!(date, None);
+                Some(id)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(named, listed);
+}
+
+#[test]
+fn a_demonstration_that_lapses_is_met_only_while_the_authority_counts_it() {
     let mut applicant = Applicant::default();
-    let result = |date_passed| RequirementResult::Examination {
-        id: listed.id.clone(),
-        date_passed,
-    };
+    let result = |date| RequirementResult::demonstration(TermId::new("licence-examination"), date);
     assert_eq!(applicant.result("examination"), result(None));
 
-    applicant.pass("another-examination", TODAY);
-    applicant.pass(listed.id.as_str(), TODAY + Duration::days(1));
-    applicant.pass(listed.id.as_str(), date!(2024 - 12 - 22)); // too old to count
+    applicant.demonstrate("another-examination", TODAY);
+    applicant.demonstrate("licence-examination", TODAY + Duration::days(1));
+    applicant.demonstrate("licence-examination", date!(2024 - 12 - 22)); // too old to count
     assert_eq!(applicant.result("examination"), result(None));
     assert!(applicant.met().is_empty());
 
-    applicant.pass(listed.id.as_str(), date!(2024 - 12 - 23));
+    applicant.demonstrate("licence-examination", date!(2024 - 12 - 23));
     let passed = result(Some(date!(2024 - 12 - 23)));
     assert_eq!(applicant.result("examination"), passed);
     assert_eq!(applicant.met(), ["examination"]);
+}
+
+#[test]
+fn a_demonstration_that_is_no_examination_is_met_from_the_day_it_was_made() {
+    let mut applicant = Applicant::default();
+    let result = |date| RequirementResult::demonstration(TermId::new("general-language"), date);
+    applicant.demonstrate("general-language", TODAY + Duration::days(1));
+    assert_eq!(applicant.result("language"), result(None));
+    assert!(applicant.met().is_empty());
+
+    applicant.demonstrate("general-language", date!(2010 - 01 - 31)); // it never lapses
+    let assessed = result(Some(date!(2010 - 01 - 31)));
+    assert_eq!(applicant.result("language"), assessed);
+    assert_eq!(applicant.met(), ["language"]);
 }
 
 #[test]
