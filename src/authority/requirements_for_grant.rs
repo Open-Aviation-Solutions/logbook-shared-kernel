@@ -57,15 +57,24 @@ pub struct RequirementsForGrant {
     pub name: String,
     /// The regulation that sets them.
     pub regulation: &'static str,
-    /// What the licence also requires that the records cannot show, in the
-    /// authority's words: that the training provider certifies in writing,
-    /// before the flight test, that the applicant has met the requirements
-    /// (CASR 1998 reg 61.235(2)(aa)), say. The host always shows it, whether
-    /// the requirements are met or not. The authority never leaves it blank,
-    /// which nothing checks. The name is that of
+    /// What the records cannot show, in the authority's words. It names every
+    /// requirement for grant that is not one of `requirements`: completed
+    /// flight training (CASR 1998 reg 61.475(2)(b)), say. Otherwise a pilot
+    /// who meets every one listed is not told of the rest.
+    ///
+    /// It may also give what is no requirement for grant but a condition of
+    /// taking the flight test, and says that it is one: written certification
+    /// that the applicant has met the requirements of reg 61.235(2)(a) (reg
+    /// 61.235(2)(aa)), say.
+    ///
+    /// The host always shows it, whether the requirements are met or not. The
+    /// authority never leaves it blank or a requirement out, which nothing
+    /// checks. The name is that of
     /// [`StudentPilotPrivilege::records_cannot_show`](super::StudentPilotPrivilege::records_cannot_show).
     pub records_cannot_show: String,
-    /// The requirements, at least one, each once, in the authority's order.
+    /// The requirements that have a result, at least one, each once, in the
+    /// authority's order. One that the records cannot show is in
+    /// `records_cannot_show`.
     pub requirements: Vec<RequirementForGrant>,
 }
 

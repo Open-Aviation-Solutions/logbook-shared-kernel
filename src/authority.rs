@@ -471,9 +471,9 @@ pub trait LicensingAuthority {
     }
 
     /// What a licence requires before it is granted, and where the pilot
-    /// stands against each requirement on `as_of`: one [`RequirementsForGrant`]
-    /// for each licence the authority chooses to answer for, in its order. The
-    /// host passes no target. Decided on
+    /// stands on `as_of` against each requirement that the records can show:
+    /// one [`RequirementsForGrant`] for each licence the authority chooses to
+    /// answer for, in its order. The host passes no target. Decided on
     /// [#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94).
     ///
     /// The inputs are those of
@@ -488,9 +488,10 @@ pub trait LicensingAuthority {
     /// the host asks only when no pilot licence is recorded, from any
     /// authority.
     ///
-    /// Every requirement being met does not say that the licence will be
-    /// granted, or that a flight test may be taken: the host always shows what
-    /// the records cannot ([`RequirementsForGrant::records_cannot_show`]).
+    /// Every requirement listed being met does not say that the licence will
+    /// be granted, or that a flight test may be taken: the host always shows
+    /// what the records cannot, any requirement not listed included
+    /// ([`RequirementsForGrant::records_cannot_show`]).
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// each [`RequirementsForGrant::id`] is answered once; and no

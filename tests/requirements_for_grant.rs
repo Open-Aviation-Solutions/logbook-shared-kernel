@@ -3,8 +3,9 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! A licence's requirements for grant, over a made-up authority whose rules
-//! are no State's: it answers each kind of requirement CASR 1998 reg 61.475
-//! has, with numbers of its own.
+//! are no State's. Like CASR 1998 reg 61.475, with numbers of its own, it has
+//! requirements that the records show and one, completed training, that they
+//! cannot.
 
 use std::collections::BTreeSet;
 
@@ -26,11 +27,14 @@ mod common;
 use common::{assessment, flight_parts, session_parts};
 
 const TODAY: Date = date!(2026 - 12 - 23);
-const CERTIFICATION: &str = "The school must certify the training.";
+const NOT_SHOWN: &str = "You must also have completed the training (rule 7). \
+                         Before the test, the school must certify that you may take it (rule 8).";
 const ALL: [&str; 6] = ["age", "flight-time", "dual", "solo", "examination", "test"];
 
 /// The licence needs an age of 18, 4 hours of flight time, including 2 dual
-/// and 1 solo, an examination passed in the past 2 years, and a flight test.
+/// and 1 solo, an examination passed in the past 2 years, and a flight test. It
+/// also needs completed training, which has no row, so the text for what the
+/// records cannot show names it, apart from a condition of taking the test.
 struct MadeUp(AuthorityId);
 
 impl MadeUp {
@@ -109,7 +113,7 @@ impl LicensingAuthority for MadeUp {
             RequirementsForGrantId::new("licence-aeroplane"),
             "Licence (aeroplane)",
             "rule 1",
-            CERTIFICATION,
+            NOT_SHOWN,
             vec![
                 row(
                     "age",
@@ -268,7 +272,7 @@ impl Applicant {
 }
 
 #[test]
-fn a_new_applicant_is_given_every_requirement_in_order_and_meets_none() {
+fn a_new_applicant_is_given_every_row_in_order_and_meets_none() {
     let applicant = Applicant::default();
     let asked = applicant.asked();
     let ids: Vec<_> = asked.requirements.iter().map(|r| r.id.as_str()).collect();
@@ -277,11 +281,11 @@ fn a_new_applicant_is_given_every_requirement_in_order_and_meets_none() {
     assert_eq!(asked.id.as_str(), "licence-aeroplane");
     assert_eq!(asked.name, "Licence (aeroplane)");
     assert_eq!(asked.regulation, "rule 1");
-    assert_eq!(asked.records_cannot_show, CERTIFICATION);
+    assert_eq!(asked.records_cannot_show, NOT_SHOWN);
 }
 
 #[test]
-fn an_applicant_who_meets_every_requirement_is_still_told_what_the_records_cannot_show() {
+fn an_applicant_who_meets_every_row_is_still_told_what_the_records_cannot_show() {
     let mut applicant = Applicant {
         born: Some(date!(2008 - 12 - 23)), // 18 today
         ..Applicant::default()
@@ -290,7 +294,7 @@ fn an_applicant_who_meets_every_requirement_is_still_told_what_the_records_canno
     applicant.fly(180, false, json!({"kind": "test", "passed": true}));
     applicant.fly(60, true, Value::Null);
     assert_eq!(applicant.met(), ALL);
-    assert_eq!(applicant.asked().records_cannot_show, CERTIFICATION);
+    assert_eq!(applicant.asked().records_cannot_show, NOT_SHOWN);
 
     applicant.born = Some(date!(2008 - 12 - 24));
     assert_eq!(applicant.met(), ALL[1..]);
