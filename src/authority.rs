@@ -48,8 +48,8 @@ pub use questions::{
     QuestionsError,
 };
 pub use requirements_for_grant::{
-    Demonstrated, DemonstrationTerm, RequirementForGrant, RequirementsForGrant,
-    RequirementsForGrantId,
+    DemonstrationKind, DemonstrationTerm, RecordedDemonstration, RequirementForGrant,
+    RequirementsForGrant, RequirementsForGrantId,
 };
 pub use student_pilot::{
     PilotDetail, RequirementResult, SoloFlightTimeLimit, StudentPilotPrivilege,
@@ -166,10 +166,12 @@ pub trait LicensingAuthority {
     /// What the authority's rules require an applicant to have demonstrated
     /// that belongs to no flight: an aeronautical knowledge examination passed
     /// (CASR 1998 reg 61.475(2)(a)), or general English language proficiency
-    /// (reg 61.265), say. Each is given by its id, its name in the authority's
-    /// words and its regulation, in the authority's order. The host offers them
-    /// for the pilot to record one with its date ([`Demonstrated`]), under the
-    /// authority's names: "demonstration" is the kernel's own word.
+    /// (reg 61.265), say. Each is given by its id, its kind
+    /// ([`DemonstrationKind`]), its name in the authority's words and its
+    /// regulation, in the authority's order. The host offers them for the pilot
+    /// to record one with the day the whole requirement was met
+    /// ([`RecordedDemonstration`]), under the authority's names:
+    /// "demonstration" is the kernel's own word.
     ///
     /// A flight test is not listed. It is a demonstration of skill, which stays
     /// an [`Assessment`] on its flight.
@@ -516,7 +518,7 @@ pub trait LicensingAuthority {
         reference_number: Option<&str>,
         date_of_birth: Option<Date>,
         medicals: &[HeldMedical],
-        demonstrated: &[Demonstrated],
+        demonstrated: &[RecordedDemonstration],
         logbook: &Logbook,
         as_of: Date,
     ) -> Vec<RequirementsForGrant> {

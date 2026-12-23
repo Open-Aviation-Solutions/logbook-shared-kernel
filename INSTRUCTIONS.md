@@ -87,9 +87,10 @@ wants the records without the interface):
   what its rules require an applicant to have demonstrated that belongs to no
   flight (`demonstrations`, each a `DemonstrationTerm`, none by default): an
   aeronautical knowledge examination passed or general English language
-  proficiency, say, one demonstrated on a day being a `Demonstrated`, which a
-  host stores as an object so that a field can be added ("demonstration" is the
-  kernel's own word; a demonstration of skill, a flight test, stays an
+  proficiency, say, which its `DemonstrationKind` tells apart for the host to
+  word; one that a pilot has demonstrated is a `RecordedDemonstration`, dated
+  the day the whole requirement was met, which a host stores as an object, with
+  no kind, so that a field can be added ("demonstration" is the kernel's own word; a demonstration of skill, a flight test, stays an
   `Assessment` on its flight; decided on
   [#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94)); the
   accumulator and check traits, the event window and `CurrencyResult` (with

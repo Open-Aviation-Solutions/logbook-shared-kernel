@@ -13,11 +13,11 @@ use icao_shared_kernel::{Capacity, FlightDuration, MinimumAges};
 use logbook_shared_kernel::authority::window::add_months_clamped;
 use logbook_shared_kernel::{
     AircraftCharacteristic, AircraftDescription, AuthorityId, AuthoritySpecificInformation,
-    AuthorityTotal, Classification, CurrencyResult, DateRange, Demonstrated, DemonstrationTerm,
-    Entry, EventWindow, Expiry, HeldMedical, LicenceTitleTerm, LicensingAuthority, Logbook,
-    PilotDetail, Privilege, PrivilegeId, Problem, Questions, Record, Requirement,
-    RequirementForGrant, RequirementId, RequirementResult, RequirementsForGrant,
-    RequirementsForGrantId, Subject, Term, TermId,
+    AuthorityTotal, Classification, CurrencyResult, DateRange, DemonstrationKind,
+    DemonstrationTerm, Entry, EventWindow, Expiry, HeldMedical, LicenceTitleTerm,
+    LicensingAuthority, Logbook, PilotDetail, Privilege, PrivilegeId, Problem, Questions, Record,
+    RecordedDemonstration, Requirement, RequirementForGrant, RequirementId, RequirementResult,
+    RequirementsForGrant, RequirementsForGrantId, Subject, Term, TermId,
 };
 use serde_json::{json, Value};
 use time::macros::date;
@@ -72,11 +72,13 @@ impl LicensingAuthority for MadeUp {
         vec![
             DemonstrationTerm::new(
                 TermId::new("licence-examination"),
+                DemonstrationKind::Examination,
                 "Knowledge examination",
                 "rule 5",
             ),
             DemonstrationTerm::new(
                 TermId::new("general-language"),
+                DemonstrationKind::LanguageProficiency,
                 "General language proficiency",
                 "rule 9",
             ),
@@ -89,7 +91,7 @@ impl LicensingAuthority for MadeUp {
         _: Option<&str>,
         date_of_birth: Option<Date>,
         _: &[HeldMedical],
-        demonstrated: &[Demonstrated],
+        demonstrated: &[RecordedDemonstration],
         logbook: &Logbook,
         as_of: Date,
     ) -> Vec<RequirementsForGrant> {
@@ -234,7 +236,7 @@ fn minutes(total: i64) -> FlightDuration {
 struct Applicant {
     held: BTreeSet<TermId>,
     born: Option<Date>,
-    demonstrated: Vec<Demonstrated>,
+    demonstrated: Vec<RecordedDemonstration>,
     logbook: Logbook,
 }
 
@@ -264,8 +266,8 @@ impl Applicant {
     }
 
     fn demonstrate(&mut self, id: &str, on: Date) {
-        let demonstrated = Demonstrated::new(TermId::new(id), on);
-        self.demonstrated.push(demonstrated);
+        let recorded = RecordedDemonstration::new(TermId::new(id), on);
+        self.demonstrated.push(recorded);
     }
 
     /// Asked as a host asks, through the trait object.
@@ -393,6 +395,27 @@ fn a_demonstration_names_one_the_authority_lists() {
         })
         .collect();
     assert_eq!(named, listed);
+}
+
+#[test]
+fn a_host_words_a_demonstration_by_the_kind_of_the_term_its_result_names() {
+    let mut applicant = Applicant::default();
+    applicant.demonstrate("licence-examination", TODAY);
+    applicant.demonstrate("general-language", TODAY);
+    let terms = MadeUp(id()).demonstrations();
+    let worded = |row: &str| {
+        let RequirementResult::Demonstration { id, .. } = applicant.result(row) else {
+            panic!("not a demonstration")
+        };
+        let term = terms.iter().find(|term| term.id == id).unwrap();
+        match term.kind {
+            DemonstrationKind::Examination => "passed",
+            DemonstrationKind::LanguageProficiency => "met",
+            _ => "recorded", // a kind this host does not know
+        }
+    };
+    assert_eq!(worded("examination"), "passed");
+    assert_eq!(worded("language"), "met");
 }
 
 #[test]

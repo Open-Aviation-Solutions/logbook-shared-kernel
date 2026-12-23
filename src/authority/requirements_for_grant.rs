@@ -175,8 +175,11 @@ impl RequirementForGrant {
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct DemonstrationTerm {
-    /// Stable, as a host stores it with the date ([`Demonstrated::id`]).
+    /// Stable, as a host stores it with the date
+    /// ([`RecordedDemonstration::id`]).
     pub id: TermId,
+    /// Its kind, by which a host words a result of it.
+    pub kind: DemonstrationKind,
     /// Its name, in the authority's words, for display only.
     pub name: String,
     /// The regulation that requires it, or that it is set under.
@@ -184,13 +187,41 @@ pub struct DemonstrationTerm {
 }
 
 impl DemonstrationTerm {
-    pub fn new(id: TermId, name: impl Into<String>, regulation: &'static str) -> Self {
+    pub fn new(
+        id: TermId,
+        kind: DemonstrationKind,
+        name: impl Into<String>,
+        regulation: &'static str,
+    ) -> Self {
         Self {
             id,
+            kind,
             name: name.into(),
             regulation,
         }
     }
+}
+
+/// The kind of a [`DemonstrationTerm`], so that the host can word a result of
+/// it without reading an authority's ids: an examination is "passed", and
+/// language proficiency requirements are "met", say. The authority gives it as
+/// it lists the term. It is not stored with a [`RecordedDemonstration`]: the
+/// host finds it by the id, among the authority's
+/// [`demonstrations`](super::LicensingAuthority::demonstrations). Decided on
+/// [#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94).
+///
+/// Non-exhaustive, so that a kind an authority needs later is not a breaking
+/// change: a host words one it does not know neutrally, as neither passed nor
+/// met: "recorded", say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum DemonstrationKind {
+    /// An aeronautical knowledge examination (CASR 1998 reg 61.475(2)(a), say).
+    /// Never a medical one.
+    Examination,
+    /// Proficiency in a language: general English (CASR 1998 reg 61.265), say.
+    /// Aviation English (reg 61.255) is of this kind too.
+    LanguageProficiency,
 }
 
 /// One of an authority's [`DemonstrationTerm`]s that a pilot has demonstrated,
@@ -206,20 +237,30 @@ impl DemonstrationTerm {
 /// has a level, which decides how long it is current (CASR 1998 reg 61.260),
 /// say.
 ///
-/// Non-exhaustive, and built with [`Demonstrated::new`], so that a field added
-/// later is not a breaking change.
+/// Non-exhaustive, and built with [`RecordedDemonstration::new`], so that a
+/// field added later is not a breaking change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
-pub struct Demonstrated {
+pub struct RecordedDemonstration {
     /// The id of one of the authority's
     /// [`demonstrations`](super::LicensingAuthority::demonstrations).
     pub id: TermId,
-    /// The day it was demonstrated: the day an examination was passed (for one
-    /// taken in parts, the last part) or an assessment conducted, say.
+    /// The day the whole requirement was met, which the host tells the pilot
+    /// is the day to enter:
+    ///
+    /// - for an examination, the day it was passed, or the last of its parts
+    ///   was;
+    /// - for general English language proficiency by an assessment (CASR 1998
+    ///   reg 61.265(1)(a)), the day the applicant was assessed as meeting the
+    ///   standard;
+    /// - for general English language proficiency by a test (reg
+    ///   61.265(1)(b)), the day a person mentioned in reg 61.265(2) was
+    ///   satisfied, and not the day of the test, which may be years before. A
+    ///   test completed with nobody yet satisfied is not recorded.
     pub date: Date,
 }
 
-impl Demonstrated {
+impl RecordedDemonstration {
     pub fn new(id: TermId, date: Date) -> Self {
         Self { id, date }
     }

@@ -186,11 +186,13 @@ pub enum RequirementResult {
         /// One of the authority's
         /// [`demonstrations`](super::LicensingAuthority::demonstrations), which
         /// the host records with its date
-        /// ([`Demonstrated`](super::Demonstrated)).
+        /// ([`RecordedDemonstration`](super::RecordedDemonstration)). The host
+        /// finds its [`kind`](super::DemonstrationTerm::kind) there.
         id: TermId,
-        /// The day it was demonstrated, by the day asked about. `None`: none is
-        /// recorded, or none that the authority still counts, which the
-        /// requirement's note then says.
+        /// The day the whole requirement was met
+        /// ([`RecordedDemonstration::date`](super::RecordedDemonstration::date)),
+        /// by the day asked about. `None`: none is recorded, or none that the
+        /// authority still counts, which the requirement's note then says.
         date: Option<Date>,
     },
     /// It is a minimum of flight time to have completed: "completed at least 25
