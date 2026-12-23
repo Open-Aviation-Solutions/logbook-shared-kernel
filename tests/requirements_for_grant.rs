@@ -34,7 +34,8 @@ const ALL: [&str; 6] = ["age", "flight-time", "dual", "solo", "examination", "te
 /// The licence needs an age of 18, 4 hours of flight time, including 2 dual
 /// and 1 solo, an examination passed in the past 2 years, and a flight test. It
 /// also needs completed training, which has no row, so the text for what the
-/// records cannot show names it, apart from a condition of taking the test.
+/// records cannot show names it, apart from a condition of taking the test. A
+/// pilot who holds the licence is not told what it requires.
 struct MadeUp(AuthorityId);
 
 impl MadeUp {
@@ -69,6 +70,7 @@ impl LicensingAuthority for MadeUp {
 
     fn requirements_for_grant(
         &self,
+        held: &BTreeSet<TermId>,
         _: Option<&str>,
         date_of_birth: Option<Date>,
         _: &[HeldMedical],
@@ -76,6 +78,9 @@ impl LicensingAuthority for MadeUp {
         logbook: &Logbook,
         as_of: Date,
     ) -> Vec<RequirementsForGrant> {
+        if held.contains(&TermId::new("licence")) {
+            return Vec::new();
+        }
         // Flights only: a session has no flight time.
         let hours = |required: i64, counts: fn(Capacity, bool) -> bool| {
             let counted = logbook.entries.iter().filter(|e| match e.subject() {
@@ -207,6 +212,7 @@ fn minutes(total: i64) -> FlightDuration {
 /// An applicant's records.
 #[derive(Default)]
 struct Applicant {
+    held: BTreeSet<TermId>,
     born: Option<Date>,
     examinations: Vec<PassedExamination>,
     logbook: Logbook,
@@ -243,16 +249,23 @@ impl Applicant {
     }
 
     /// Asked as a host asks, through the trait object.
-    fn asked(&self) -> RequirementsForGrant {
+    fn answered(&self) -> Vec<RequirementsForGrant> {
         let authority: Box<dyn LicensingAuthority> = Box::new(MadeUp(id()));
-        let mut answered = authority.requirements_for_grant(
+        authority.requirements_for_grant(
+            &self.held,
             None,
             self.born,
             &[],
             &self.examinations,
             &self.logbook,
             TODAY,
-        );
+        )
+    }
+
+    /// The one licence's requirements that a pilot who does not hold it is
+    /// given.
+    fn asked(&self) -> RequirementsForGrant {
+        let mut answered = self.answered();
         assert_eq!(answered.len(), 1);
         answered.remove(0)
     }
@@ -282,6 +295,15 @@ fn a_new_applicant_is_given_every_row_in_order_and_meets_none() {
     assert_eq!(asked.name, "Licence (aeroplane)");
     assert_eq!(asked.regulation, "rule 1");
     assert_eq!(asked.records_cannot_show, NOT_SHOWN);
+}
+
+#[test]
+fn a_licence_already_held_is_left_out_and_another_thing_held_leaves_nothing_out() {
+    let mut pilot = Applicant::default();
+    pilot.held.insert(TermId::new("a-rating"));
+    assert_eq!(pilot.asked().name, "Licence (aeroplane)");
+    pilot.held.insert(TermId::new("licence"));
+    assert!(pilot.answered().is_empty());
 }
 
 #[test]

@@ -82,7 +82,8 @@ wants the records without the interface):
   (`requirements_for_grant`, each a `RequirementsForGrant`, with the same kinds
   of `RequirementResult` and a text for what the records cannot show, which
   names every requirement for grant that has no result; none by default;
-  asked, as the last is, only when no pilot licence is recorded), and
+  the host gives it what the pilot holds, and the authority decides what to
+  leave out for that), and
   the aeronautical knowledge examinations its rules name (`examinations`, each
   an `ExaminationTerm`, none by default), a pass of one being a
   `PassedExamination`, which belongs to no entry (decided on

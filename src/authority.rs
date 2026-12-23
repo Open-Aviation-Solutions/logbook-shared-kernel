@@ -476,17 +476,19 @@ pub trait LicensingAuthority {
     /// answer for, in its order. The host passes no target. Decided on
     /// [#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94).
     ///
-    /// The inputs are those of
+    /// `held` is as for
+    /// [`requirements_for`](LicensingAuthority::requirements_for), and the
+    /// authority decides what to leave out for it: a licence already held,
+    /// say. It is empty too for a pilot whose licences are another
+    /// authority's, so an empty `held` does not say that the pilot holds no
+    /// licence; a host that asks only of a pilot with none checks that itself.
+    ///
+    /// The other inputs are those of
     /// [`student_pilot_privileges`](LicensingAuthority::student_pilot_privileges),
     /// with `examinations`: every examination passed that is recorded with
     /// this authority. The authority works out every result, and answers what
     /// is not recorded as not met. An id that is not one of
     /// [`examinations`](LicensingAuthority::examinations) meets nothing.
-    ///
-    /// What the pilot holds is not among the inputs, so the authority cannot
-    /// leave out a licence already held: as for `student_pilot_privileges`,
-    /// the host asks only when no pilot licence is recorded, from any
-    /// authority.
     ///
     /// Every requirement listed being met does not say that the licence will
     /// be granted, or that a flight test may be taken: the host always shows
@@ -501,8 +503,10 @@ pub trait LicensingAuthority {
     /// which then has the same id and result in each.
     ///
     /// None by default.
+    #[allow(clippy::too_many_arguments)] // each is a record the host holds apart
     fn requirements_for_grant(
         &self,
+        held: &BTreeSet<TermId>,
         reference_number: Option<&str>,
         date_of_birth: Option<Date>,
         medicals: &[HeldMedical],
@@ -511,6 +515,7 @@ pub trait LicensingAuthority {
         as_of: Date,
     ) -> Vec<RequirementsForGrant> {
         let _ = (
+            held,
             reference_number,
             date_of_birth,
             medicals,

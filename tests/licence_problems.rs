@@ -153,7 +153,15 @@ fn an_authority_that_does_not_override_them_has_no_requirements_for_grant_or_exa
     let a: Box<dyn LicensingAuthority> = Box::new(Plain(id()));
     let d = Date::from_calendar_date(2026, time::Month::December, 6).unwrap();
     assert!(a
-        .requirements_for_grant(Some("123"), Some(d), &[], &[], &Logbook::default(), d)
+        .requirements_for_grant(
+            &BTreeSet::new(),
+            Some("123"),
+            Some(d),
+            &[],
+            &[],
+            &Logbook::default(),
+            d
+        )
         .is_empty());
     assert!(a.examinations().is_empty());
 }
