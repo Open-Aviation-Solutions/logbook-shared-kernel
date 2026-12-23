@@ -77,7 +77,24 @@ wants the records without the interface):
   pilot (`student_pilot_privileges`, each a `StudentPilotPrivilege` with
   requirements of its own, whose results the authority works out, and a text
   for what the records cannot show; none by default; decided on
-  [#92](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/92)); the
+  [#92](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/92)); what
+  a licence requires before it is granted, and how far the pilot has got
+  (`requirements_for_grant`, each a `RequirementsForGrant`, with the same kinds
+  of `RequirementResult` and a text for what the records cannot show, which
+  names every requirement for grant that has no result; none by default;
+  the host gives it what the pilot holds, and the authority decides what to
+  leave out for that), and
+  the requirements that the pilot records as met, with a date
+  (`recordable_requirements`, each a `RecordableRequirement`, none by default):
+  an aeronautical knowledge examination passed or general English language
+  proficiency, say, which its `RecordableRequirementKind` tells apart for the
+  host to word; one that the pilot has recorded is a `RequirementMet`, dated
+  the day the whole requirement was met, which a host stores as an object, with
+  no kind, so that a field can be added (those worked out from the logbook, the
+  medical or the date of birth, such as hours and age, are never among them, and
+  a demonstration of skill, a flight test, is an `Assessment` on its flight;
+  "requirement met" and "recordable" are the kernel's own words; decided on
+  [#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94)); the
   accumulator and check traits, the event window and `CurrencyResult` (with
   its `Expiry`: on a date, or never), so each authority writes its currency
   checks over the same machinery; the fields of the entry it asks only on a

@@ -19,6 +19,7 @@ mod licence_titles;
 mod medicals;
 mod migration;
 mod questions;
+mod requirements_for_grant;
 mod student_pilot;
 mod totals;
 pub mod window;
@@ -45,6 +46,10 @@ pub use migration::MigrationRefused;
 pub use questions::{
     Answer, Choice, ChoiceGroup, ChoiceKind, ChoicesLabels, Condition, Question, Questions,
     QuestionsError,
+};
+pub use requirements_for_grant::{
+    RecordableRequirement, RecordableRequirementKind, RequirementForGrant, RequirementMet,
+    RequirementsForGrant, RequirementsForGrantId,
 };
 pub use student_pilot::{
     PilotDetail, RequirementResult, SoloFlightTimeLimit, StudentPilotPrivilege,
@@ -155,6 +160,33 @@ pub trait LicensingAuthority {
     ///
     /// None by default.
     fn approach_types(&self) -> Vec<Term> {
+        Vec::new()
+    }
+
+    /// The requirements that the pilot records as met, with a date: an
+    /// aeronautical knowledge examination passed (CASR 1998 reg 61.475(2)(a)),
+    /// or general English language proficiency (reg 61.265), say. These are
+    /// what the pilot can record, whether recorded yet or not. Each is given by
+    /// its id, its kind ([`RecordableRequirementKind`]), its name in the
+    /// authority's words and its regulation, in the authority's order. The host
+    /// offers them, under those names, for the pilot to record one with the day
+    /// the whole requirement was met ([`RequirementMet`]).
+    ///
+    /// They are not all that a licence requires. Requirements worked out from
+    /// the logbook, the medical or the date of birth (hours, age) are never
+    /// among them: those are only rows of
+    /// [`requirements_for_grant`](LicensingAuthority::requirements_for_grant).
+    /// Nor is a demonstration of skill (a flight test), which is an
+    /// [`Assessment`] on its flight.
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// no id is listed twice, and a
+    /// [`Recordable`](RequirementResult::Recordable) result names one of these.
+    /// An id may also be another kind of term's, so a host tells them apart by
+    /// where the id is used, not by the id alone.
+    ///
+    /// None by default.
+    fn recordable_requirements(&self) -> Vec<RecordableRequirement> {
         Vec::new()
     }
 
@@ -324,6 +356,8 @@ pub trait LicensingAuthority {
     /// [`currency`](LicensingAuthority::currency): they come with their
     /// results from
     /// [`student_pilot_privileges`](LicensingAuthority::student_pilot_privileges).
+    /// Nor are a licence's requirements for grant, which come with theirs from
+    /// [`requirements_for_grant`](LicensingAuthority::requirements_for_grant).
     fn requirements(&self) -> Vec<Requirement>;
 
     /// The requirements that apply to a pilot who holds `held`, in the order
@@ -444,6 +478,65 @@ pub trait LicensingAuthority {
         as_of: Date,
     ) -> Vec<StudentPilotPrivilege> {
         let _ = (reference_number, date_of_birth, medicals, logbook, as_of);
+        Vec::new()
+    }
+
+    /// What a licence requires before it is granted, and where the pilot
+    /// stands on `as_of` against each requirement that the records can show:
+    /// one [`RequirementsForGrant`] for each licence the authority chooses to
+    /// answer for, in its order. The host passes no target. Decided on
+    /// [#94](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/94).
+    ///
+    /// `held` is as for
+    /// [`requirements_for`](LicensingAuthority::requirements_for), and the
+    /// authority decides what to leave out for it: a licence already held,
+    /// say. It is empty too for a pilot whose licences are another
+    /// authority's, so an empty `held` does not say that the pilot holds no
+    /// licence; a host that asks only of a pilot with none checks that itself.
+    ///
+    /// The other inputs are those of
+    /// [`student_pilot_privileges`](LicensingAuthority::student_pilot_privileges),
+    /// with `requirements_met`: every requirement that the pilot has recorded
+    /// as met with this authority, on any day, and only those: the host does
+    /// not work out others (hours, age) to add to them. The authority works out
+    /// every result, and answers what is not recorded as not met. An id that is
+    /// not one of
+    /// [`recordable_requirements`](LicensingAuthority::recordable_requirements)
+    /// meets nothing.
+    ///
+    /// Every requirement listed being met does not say that the licence will
+    /// be granted, or that a flight test may be taken: the host always shows
+    /// what the records cannot, any requirement not listed included
+    /// ([`RequirementsForGrant::records_cannot_show`]).
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// each [`RequirementsForGrant::id`] is answered once; and no
+    /// requirement's id is that of one of
+    /// [`requirements`](LicensingAuthority::requirements) or of
+    /// `student_pilot_privileges`. Two licences may have the same requirement,
+    /// which then has the same id and result in each.
+    ///
+    /// None by default.
+    #[allow(clippy::too_many_arguments)] // each is a record the host holds apart
+    fn requirements_for_grant(
+        &self,
+        held: &BTreeSet<TermId>,
+        reference_number: Option<&str>,
+        date_of_birth: Option<Date>,
+        medicals: &[HeldMedical],
+        requirements_met: &[RequirementMet],
+        logbook: &Logbook,
+        as_of: Date,
+    ) -> Vec<RequirementsForGrant> {
+        let _ = (
+            held,
+            reference_number,
+            date_of_birth,
+            medicals,
+            requirements_met,
+            logbook,
+            as_of,
+        );
         Vec::new()
     }
 
@@ -876,7 +969,8 @@ pub enum RequirementKind {
 
 /// Identifies one of an authority's terms: a category or class an aircraft
 /// counts as, something it requires to fly one, one of its totals, a title of licence, a rating
-/// or endorsement, or a type of instrument approach procedure. The
+/// or endorsement, a type of instrument approach procedure, or a requirement
+/// that the pilot records as met ([`RecordableRequirement`]). The
 /// authority's, stable, and opaque: the host matches on it, never on a
 /// term's name, so the authority can reword a name freely. Classification
 /// and totals share it, so a total can be identified as one of the

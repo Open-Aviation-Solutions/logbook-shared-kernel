@@ -30,9 +30,10 @@ pub use authority::{
     LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority, Measure, MedicalCaution,
     MedicalDate, MedicalTerm, MigrationRefused, PilotDetail, Privilege, PrivilegeId, PrivilegePart,
     Problem, ProblemAt, ProblemKind, Question, Questions, QuestionsError, RatingRequirement,
-    ReferenceNumberTerm, Requirement, RequirementId, RequirementKind, RequirementResult,
-    RequirementSet, SoloFlightTimeLimit, StudentPilotPrivilege, StudentPilotRequirement, Term,
-    TermId, Total,
+    RecordableRequirement, RecordableRequirementKind, ReferenceNumberTerm, Requirement,
+    RequirementForGrant, RequirementId, RequirementKind, RequirementMet, RequirementResult,
+    RequirementSet, RequirementsForGrant, RequirementsForGrantId, SoloFlightTimeLimit,
+    StudentPilotPrivilege, StudentPilotRequirement, Term, TermId, Total,
 };
 
 pub use entry::{
