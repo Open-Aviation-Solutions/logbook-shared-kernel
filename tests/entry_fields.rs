@@ -15,9 +15,9 @@ use icao_shared_kernel::{Capacity, FlightDuration, MinimumAges};
 use logbook_shared_kernel::{
     entry_field_applies, AircraftCharacteristic, AircraftDescription, Answer, AuthorityId,
     AuthoritySpecificInformation, AuthorityTotal, Classification, Condition, CurrencyResult,
-    DateRange, Entry, EntryField, EntryParts, LicenceTitleTerm, LicensingAuthority, Logbook,
-    Privilege, Problem, Question, Questions, QuestionsError, Record, Requirement, RequirementId,
-    Term, TermId,
+    DateRange, Entry, EntryField, EntryParts, Expiry, LicenceTitleTerm, LicensingAuthority,
+    Logbook, Privilege, Problem, Question, Questions, QuestionsError, Record, Requirement,
+    RequirementId, Term, TermId,
 };
 use time::Date;
 
@@ -60,7 +60,7 @@ macro_rules! rest {
             _: &logbook_shared_kernel::PrivilegeId,
             _: Date,
             _: Date,
-        ) -> Option<Date> {
+        ) -> Option<Expiry> {
             None
         }
         fn requirements_for(&self, _: &BTreeSet<TermId>) -> Vec<Requirement> {

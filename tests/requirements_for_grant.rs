@@ -198,7 +198,7 @@ impl LicensingAuthority for MadeUp {
         _: &PrivilegeId,
         _: Date,
         _: Date,
-    ) -> Option<Date> {
+    ) -> Option<Expiry> {
         None
     }
     fn requirements(&self) -> Vec<Requirement> {

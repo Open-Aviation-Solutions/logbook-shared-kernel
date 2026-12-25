@@ -9,9 +9,9 @@ use icao_shared_kernel::{
 };
 use logbook_shared_kernel::{
     AircraftCharacteristic, AircraftDescription, AuthorityId, AuthoritySpecificInformation,
-    AuthorityTotal, Classification, CurrencyResult, DateRange, HeldLicenceTitle, LicenceTitleId,
-    LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority, Logbook, Privilege, Problem,
-    Questions, Record, Requirement, RequirementId, Term, TermId,
+    AuthorityTotal, Classification, CurrencyResult, DateRange, Expiry, HeldLicenceTitle,
+    LicenceTitleId, LicenceTitleProblem, LicenceTitleTerm, LicensingAuthority, Logbook, Privilege,
+    Problem, Questions, Record, Requirement, RequirementId, Term, TermId,
 };
 use time::macros::date;
 use time::Date;
@@ -97,7 +97,7 @@ impl LicensingAuthority for Example {
         _: &logbook_shared_kernel::PrivilegeId,
         _: Date,
         _: Date,
-    ) -> Option<Date> {
+    ) -> Option<Expiry> {
         None
     }
 

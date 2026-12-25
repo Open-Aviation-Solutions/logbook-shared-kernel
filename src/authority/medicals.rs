@@ -93,10 +93,10 @@ pub enum MedicalDate {
     Signing,
     /// The date it was declared.
     Declaration,
-    /// The renewal date, by which it is to be renewed. Whether it is in force
-    /// on that day is the authority's rule: CASA's record of class 5 medical
-    /// self-declaration serves an operation conducted before it (CASA EX01/24,
-    /// s 25(1)(c)), say.
+    /// Its renewal date (logbook-shared-kernel#97). Whether the medical is in
+    /// force on that day is the authority's rule: CASA's record of class 5
+    /// medical self-declaration serves only an operation conducted before that
+    /// date (CASA EX01/24, s 25(1)(c)), say.
     Renewal,
 }
 

@@ -189,9 +189,10 @@ impl LicensingAuthority for MadeUp {
         _: &PrivilegeId,
         _: Date,
         _: Date,
-    ) -> Option<Date> {
+    ) -> Option<Expiry> {
         held.date(MedicalDate::Expiry)
             .filter(|_| held.authority == self.0)
+            .map(Expiry::On)
     }
 
     fn id(&self) -> &AuthorityId {

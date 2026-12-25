@@ -8,8 +8,8 @@ use icao_shared_kernel::MinimumAges;
 use logbook_shared_kernel::{
     AircraftCharacteristic, AircraftDescription, Assessment, AuthorityId,
     AuthoritySpecificInformation, AuthorityTotal, Classification, CurrencyResult, DateRange, Entry,
-    Grant, LicenceTitleId, LicenceTitleTerm, LicensingAuthority, Logbook, Privilege, Problem,
-    Questions, Record, Requirement, RequirementId, Term, TermId,
+    Expiry, Grant, LicenceTitleId, LicenceTitleTerm, LicensingAuthority, Logbook, Privilege,
+    Problem, Questions, Record, Requirement, RequirementId, Term, TermId,
 };
 use serde_json::json;
 use time::Date;
@@ -60,7 +60,7 @@ macro_rules! rest {
             _: &logbook_shared_kernel::PrivilegeId,
             _: Date,
             _: Date,
-        ) -> Option<Date> {
+        ) -> Option<Expiry> {
             None
         }
         fn requirements_for(&self, _: &BTreeSet<TermId>) -> Vec<Requirement> {

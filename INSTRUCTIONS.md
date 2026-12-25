@@ -73,9 +73,9 @@ wants the records without the interface):
   which requirement applies to what is the authority's own rule); the
   privileges a licence and its ratings carry, each in parts that rest on
   requirements and with the medicals any one of which satisfies it
-  (`privileges_for`; the host works out their status from `currency` and
-  `medical_in_force`); what a pilot with no pilot licence may do as a student
-  pilot (`student_pilot_privileges`, each a `StudentPilotPrivilege` with
+  (`privileges_for`; the host works out their status from `currency`,
+  `medical_in_force` and `medical_last_day_in_force`); what a pilot with no
+  pilot licence may do as a student pilot (`student_pilot_privileges`, each a `StudentPilotPrivilege` with
   requirements of its own, whose results the authority works out, and a text
   for what the records cannot show; none by default; decided on
   [#92](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/92)); what
@@ -141,12 +141,17 @@ is not.
   the kernel's word for every kind of evidence of medical fitness, and the
   dates a medical's document gives (`MedicalDate`'s `Signing` and
   `Declaration` among them) were settled on
-  [#67](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/67).
+  [#67](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/67),
+  and `Renewal`, CASA EX01/24's own "renewal date", was added on
+  [#97](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/97).
 - **Cite only what has been read.** A citation in a doc comment is checked
   against the rule's own text, not a summary of it, and one that cannot be
   checked is left out. Where the texts are:
   - CASA: Part 61 of CASR 1998, in pilot-logbook's `docs/part61/`
-    (`part61-legislation.md`).
+    (`part61-legislation.md`). Its exemption instruments are on the Federal
+    Register of Legislation (legislation.gov.au): EX01/24, for the class 5
+    medical self-declaration, is F2024L00136, and is repealed at the end of
+    8 February 2027.
   - FAA: 14 CFR on eCFR (ecfr.gov, which also has an API), e.g. 61.1(b)'s
     definitions and 61.31's additional training.
   - EASA: the Easy Access Rules for Aircrew (Part-FCL) on easa.europa.eu, a
