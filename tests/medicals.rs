@@ -93,7 +93,8 @@ const REPLACED_FROM: Date = date!(2027 - 03 - 01);
 /// - `declaration`: before its renewal date, and through [`EXEMPTION_ENDS`];
 /// - `replaced`: the same, and again from [`REPLACED_FROM`], after a gap;
 /// - `signed`: 24 months from signing, or 12 for a pilot of 60 on the day;
-/// - `open`: from its issue, with no end.
+/// - `open`: from its issue, with no end;
+/// - `dated`: from its issue through its expiry.
 struct MadeUp(AuthorityId);
 
 impl LicensingAuthority for MadeUp {
@@ -121,6 +122,10 @@ impl LicensingAuthority for MadeUp {
                 (signed..=months_after(signed, months)).contains(&on)
             }),
             "open" => is(MedicalDate::Issue, &|issued| issued <= on),
+            "dated" => {
+                is(MedicalDate::Issue, &|issued| issued <= on)
+                    && is(MedicalDate::Expiry, &|expiry| on <= expiry)
+            }
             _ => false,
         }
     }
@@ -153,6 +158,11 @@ impl LicensingAuthority for MadeUp {
             "open" => {
                 let issued = held.date(MedicalDate::Issue)?;
                 return (issued <= on).then_some(Expiry::Never);
+            }
+            "dated" => {
+                let issued = held.date(MedicalDate::Issue)?;
+                let expiry = held.date(MedicalDate::Expiry)?;
+                return (issued <= on && issued <= expiry).then_some(Expiry::On(expiry));
             }
             _ => return None,
         };
@@ -317,6 +327,7 @@ fn no_last_day_is_given_before_the_first_or_when_it_is_never_in_force_and_never_
     let born = date!(2000 - 01 - 01);
     let first = date!(2026 - 06 - 01);
     let before = first - Duration::DAY;
+    let through = date!(2028 - 12 - 31);
     let signed = held("signed", [(MedicalDate::Signing, first)]);
     assert_eq!(last_day(&signed, "private", before, born), None);
     let last = Some(Expiry::On(date!(2028 - 06 - 01)));
@@ -324,11 +335,34 @@ fn no_last_day_is_given_before_the_first_or_when_it_is_never_in_force_and_never_
 
     let open = held("open", [(MedicalDate::Issue, first)]);
     assert_eq!(last_day(&open, "private", before, born), None);
-    let never = Some(Expiry::Never);
-    assert_eq!(last_day(&open, "private", first, born), never);
+    for on in days(first, through) {
+        let given = last_day(&open, "private", on, born);
+        assert_eq!(given, Some(Expiry::Never), "on {on}");
+    }
 
-    let dateless = ["certificate", "declaration", "replaced", "signed", "open"]
-        .map(|medical| held(medical, []));
+    let dated = |expiry| {
+        let dates = [(MedicalDate::Issue, first), (MedicalDate::Expiry, expiry)];
+        held("dated", dates)
+    };
+    let last = date!(2027 - 05 - 31);
+    let year = dated(last);
+    assert_eq!(last_day(&year, "private", before, born), None);
+    assert_ends(&year, "private", born, first, through, last);
+    // An expiry before the issue leaves no day.
+    let no_day = dated(before);
+    for on in days(date!(2026 - 01 - 01), through) {
+        assert_eq!(last_day(&no_day, "private", on, born), None, "on {on}");
+    }
+
+    let kinds = [
+        "certificate",
+        "declaration",
+        "replaced",
+        "signed",
+        "open",
+        "dated",
+    ];
+    let dateless = kinds.map(|medical| held(medical, []));
     let not_accepted = held("overseas", [(MedicalDate::Expiry, first)]);
     for held in dateless.iter().chain([&not_accepted]) {
         assert_eq!(last_day(held, "private", first, born), None);

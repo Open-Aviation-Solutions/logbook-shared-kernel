@@ -193,8 +193,9 @@ pub trait LicensingAuthority {
     /// Whether `held` is in force for the privilege `privilege` on `on`, for a
     /// pilot born on `date_of_birth`: the authority's rules over the dates the
     /// medical's document gives, the pilot's age, whether the day its document
-    /// gives as its end counts, and the operation the privilege is for (a
-    /// medical may lapse sooner for one privilege than for another).
+    /// gives as its end counts, the end of an exemption the medical is used
+    /// through, and the operation the privilege is for (a medical may lapse
+    /// sooner for one privilege than for another).
     ///
     /// The host asks the authority whose privilege it is, for a held medical
     /// that the privilege lists in its [`medicals`](Privilege::medicals),
@@ -437,14 +438,26 @@ pub trait LicensingAuthority {
     /// ([`medicals`](Privilege::medicals)), as it does its requirements: it is
     /// allowed only while the pilot holds one of the medicals it lists that is
     /// in force for it ([`medical_in_force`](LicensingAuthority::medical_in_force)),
-    /// unless it lists none; and through no later than the latest
-    /// [`medical_last_day_in_force`](LicensingAuthority::medical_last_day_in_force)
-    /// of those. While every such medical puts limits on a flight
-    /// ([`MedicalTerm::limits`], in the medical's own authority's
-    /// [`medicals`](LicensingAuthority::medicals)), it is allowed within the
-    /// medical's limits, which the host shows as text and does not evaluate.
-    /// Another pilot who stands in with a medical of their own (CASR 1998 reg
-    /// 61.465, say) is a fact of the flight, and is not considered.
+    /// unless it lists none. Another pilot who stands in with a medical of
+    /// their own (CASR 1998 reg 61.465, say) is a fact of the flight, and is
+    /// not considered.
+    ///
+    /// The medicals in force for it on the day asked about allow it, each
+    /// through its own last day
+    /// ([`medical_last_day_in_force`](LicensingAuthority::medical_last_day_in_force);
+    /// [`Expiry::Never`] is later than any date here too):
+    ///
+    /// - without limits, through the latest last day of those that have none
+    ///   ([`MedicalTerm::limits`], in the medical's own authority's
+    ///   [`medicals`](LicensingAuthority::medicals));
+    /// - from the day after that, or from the start where all have limits, only
+    ///   within limits, through the latest last day of them all. Each medical's
+    ///   limits hold only through its own last day, and a flight keeps to those
+    ///   of one medical in force on its day.
+    ///
+    /// The host shows the limits as text and does not evaluate them. A medical
+    /// that begins later may allow more, which only asking about a later day
+    /// shows.
     ///
     /// Listing a privilege here does not authorise a flight: it is what the
     /// records show, and the pilot remains responsible for checking all

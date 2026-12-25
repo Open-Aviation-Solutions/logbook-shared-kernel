@@ -59,7 +59,7 @@ wants the records without the interface):
   a medical a pilot holds (`HeldMedical`, which names its authority and not
   a licence) and whether it is in force for a privilege on a day
   (`medical_in_force`), with the last day it is (`medical_last_day_in_force`,
-  which must agree with it), the own titles held under a licence
+  an `Expiry`, which must agree with it), the own titles held under a licence
   (`HeldLicenceTitle`; Annex 1's are the kernel's `Licence::titles`) and the
   rules over a licence's titles that hold for any authority
   (`licence_title_problems`); the problems with what is held under a licence,
