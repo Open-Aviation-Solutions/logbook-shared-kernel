@@ -91,6 +91,15 @@ impl LicensingAuthority for Example {
     ) -> bool {
         false
     }
+    fn medical_last_day_in_force(
+        &self,
+        _: &logbook_shared_kernel::HeldMedical,
+        _: &logbook_shared_kernel::PrivilegeId,
+        _: Date,
+        _: Date,
+    ) -> Option<Date> {
+        None
+    }
 
     fn requirements(&self) -> Vec<Requirement> {
         Vec::new()

@@ -93,6 +93,11 @@ pub enum MedicalDate {
     Signing,
     /// The date it was declared.
     Declaration,
+    /// The renewal date, by which it is to be renewed. Whether it is in force
+    /// on that day is the authority's rule: CASA's record of class 5 medical
+    /// self-declaration serves an operation conducted before it (CASA EX01/24,
+    /// s 25(1)(c)), say.
+    Renewal,
 }
 
 /// A medical a pilot holds: the authority that issued it, its kind, the dates
@@ -102,8 +107,10 @@ pub enum MedicalDate {
 /// authority: one medical serves every licence the pilot holds from that
 /// authority. Whether it is in force, for a privilege on a day, is not stored:
 /// it is the authority's
-/// [`medical_in_force`](super::LicensingAuthority::medical_in_force). An
-/// extension is recorded as the new date, not worked out.
+/// [`medical_in_force`](super::LicensingAuthority::medical_in_force), and
+/// through which day its
+/// [`medical_last_day_in_force`](super::LicensingAuthority::medical_last_day_in_force).
+/// An extension is recorded as the new date, not worked out.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeldMedical {
     /// The authority that issued it.

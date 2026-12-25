@@ -218,6 +218,10 @@ pub trait LicensingAuthority {
     ///
     /// An extension is not worked out here: the host records it as the new
     /// date on the held medical.
+    ///
+    /// The last day it is in force is
+    /// [`medical_last_day_in_force`](LicensingAuthority::medical_last_day_in_force)'s,
+    /// which must agree with this.
     fn medical_in_force(
         &self,
         held: &HeldMedical,
@@ -225,6 +229,47 @@ pub trait LicensingAuthority {
         on: Date,
         date_of_birth: Date,
     ) -> bool;
+
+    /// The last day `held` is in force for the privilege `privilege`, as seen
+    /// from `on`: for one in force on `on`, the last day it will be; for one
+    /// that has lapsed by `on`, the last day it was. The inputs are
+    /// [`medical_in_force`](LicensingAuthority::medical_in_force)'s, and the
+    /// host asks it of the same authority for the same medicals: what it
+    /// answers for a medical the privilege does not list is not specified.
+    ///
+    /// A host shows this day, and does not take one from the medical's dates:
+    /// a renewal date may not count itself, and an end may be on no document
+    /// (one that turns on the pilot's age, or the end of the exemption the
+    /// medical is used through).
+    ///
+    /// The two methods must agree, which the authority keeps and nothing
+    /// checks. `medical_in_force` answers true on the day given and false on
+    /// the day after it, and:
+    ///
+    /// - where it answers true on `on`, the day given is `on` or later, and it
+    ///   answers true on every day between them;
+    /// - where it answers false on `on`, the day given is before `on`, and it
+    ///   answers false on every day after that day, up to `on`.
+    ///
+    /// `None`: there is no such day. Which of two reasons it is,
+    /// `medical_in_force` on `on` tells:
+    ///
+    /// - true: it is in force with no end that the authority can give;
+    /// - false: it is not in force on `on` and was not on any day before.
+    ///   Its first day is yet to come (`on` is before the date it was signed,
+    ///   say), it lacks a date its kind gives, or the authority never counts
+    ///   it for the privilege.
+    ///
+    /// Required, as `medical_in_force` is, so that no authority's answer is a
+    /// guess: one that accepts no medical answers `None`, as it answers false
+    /// there.
+    fn medical_last_day_in_force(
+        &self,
+        held: &HeldMedical,
+        privilege: &PrivilegeId,
+        on: Date,
+        date_of_birth: Date,
+    ) -> Option<Date>;
 
     /// The problems with the titles under one licence of this authority's, for
     /// a holder born on `date_of_birth`, `own` being the authority's own titles
@@ -455,7 +500,9 @@ pub trait LicensingAuthority {
     /// authority works out every result from what it is given, the medical's
     /// included, and answers a detail that is not recorded as not met. The
     /// host only shows them, and does not ask
-    /// [`medical_in_force`](LicensingAuthority::medical_in_force) about one.
+    /// [`medical_in_force`](LicensingAuthority::medical_in_force) or
+    /// [`medical_last_day_in_force`](LicensingAuthority::medical_last_day_in_force)
+    /// about one.
     ///
     /// Listing one does not authorise a flight, even with every requirement
     /// met: the host always shows what the records cannot

@@ -183,6 +183,16 @@ impl LicensingAuthority for MadeUp {
                 .date(MedicalDate::Expiry)
                 .is_some_and(|last| on <= last)
     }
+    fn medical_last_day_in_force(
+        &self,
+        held: &HeldMedical,
+        _: &PrivilegeId,
+        _: Date,
+        _: Date,
+    ) -> Option<Date> {
+        held.date(MedicalDate::Expiry)
+            .filter(|_| held.authority == self.0)
+    }
 
     fn id(&self) -> &AuthorityId {
         &self.0
