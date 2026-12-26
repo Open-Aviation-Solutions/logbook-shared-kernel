@@ -7,9 +7,10 @@ use std::collections::BTreeSet;
 use icao_shared_kernel::MinimumAges;
 use logbook_shared_kernel::{
     AircraftCharacteristic, AircraftDescription, AuthorityId, AuthoritySpecificInformation,
-    AuthorityTotal, Classification, CurrencyResult, DateRange, LicenceProblem, LicenceProblemAt,
-    LicenceTitleId, LicenceTitleTerm, LicensingAuthority, Logbook, MedicalCaution, Privilege,
-    Problem, ProblemKind, Questions, Record, Requirement, RequirementId, Term, TermId,
+    AuthorityTotal, Classification, CurrencyResult, DateRange, Expiry, LicenceProblem,
+    LicenceProblemAt, LicenceTitleId, LicenceTitleTerm, LicensingAuthority, Logbook,
+    MedicalCaution, Privilege, Problem, ProblemKind, Questions, Record, Requirement, RequirementId,
+    Term, TermId,
 };
 use time::Date;
 
@@ -50,6 +51,15 @@ macro_rules! rest {
             _: Date,
         ) -> bool {
             false
+        }
+        fn medical_last_day_in_force(
+            &self,
+            _: &logbook_shared_kernel::HeldMedical,
+            _: &logbook_shared_kernel::PrivilegeId,
+            _: Date,
+            _: Date,
+        ) -> Option<Expiry> {
+            None
         }
         fn requirements_for(&self, _: &BTreeSet<TermId>) -> Vec<Requirement> {
             Vec::new()

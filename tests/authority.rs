@@ -12,9 +12,9 @@ use icao_shared_kernel::{Capacity, MinimumAges};
 use logbook_shared_kernel::{
     run, AircraftCharacteristic, AircraftDescription, AuthorityId, AuthoritySpecificInformation,
     AuthorityTotal, Classification, CurrencyResult, DateRange, Entry, EntryAccumulator, EventsNoun,
-    LicenceTitleTerm, LicensingAuthority, Logbook, Measure, MigrationRefused, Privilege, Problem,
-    Questions, Record, Requirement, RequirementId, RequirementKind, RequirementSet, Subject, Term,
-    TermId, Total,
+    Expiry, LicenceTitleTerm, LicensingAuthority, Logbook, Measure, MigrationRefused, Privilege,
+    Problem, Questions, Record, Requirement, RequirementId, RequirementKind, RequirementSet,
+    Subject, Term, TermId, Total,
 };
 use time::Date;
 
@@ -63,6 +63,15 @@ impl LicensingAuthority for FlightsOnly {
         _: Date,
     ) -> bool {
         false
+    }
+    fn medical_last_day_in_force(
+        &self,
+        _: &logbook_shared_kernel::HeldMedical,
+        _: &logbook_shared_kernel::PrivilegeId,
+        _: Date,
+        _: Date,
+    ) -> Option<Expiry> {
+        None
     }
 
     fn requirements(&self) -> Vec<Requirement> {

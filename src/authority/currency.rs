@@ -19,9 +19,10 @@ pub struct Contribution {
 }
 
 /// When a currency ends ([`CurrencyResult::expiry`]), or the last day of it
-/// ([`CurrencyResult::current_through`]).
+/// ([`CurrencyResult::current_through`]) or of a medical
+/// ([`medical_last_day_in_force`](super::LicensingAuthority::medical_last_day_in_force)).
 ///
-/// It is not `#[non_exhaustive]`: a host matches on every way a currency
+/// It is not `#[non_exhaustive]`: a host matches on every way one of these
 /// ends, so a way added later is a breaking release.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Expiry {
@@ -29,7 +30,7 @@ pub enum Expiry {
     On(Date),
     /// Never: once met, the requirement stays met. A requirement held until a
     /// later check replaces the one it rests on is this too, until that check
-    /// gives a new result.
+    /// gives a new result. Of a medical: it stays in force.
     Never,
 }
 

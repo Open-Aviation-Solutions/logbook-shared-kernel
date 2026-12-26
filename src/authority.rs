@@ -192,16 +192,21 @@ pub trait LicensingAuthority {
 
     /// Whether `held` is in force for the privilege `privilege` on `on`, for a
     /// pilot born on `date_of_birth`: the authority's rules over the dates the
-    /// medical's document gives, the pilot's age, whether its last day counts,
-    /// and the operation the privilege is for (a medical may lapse sooner for
-    /// one privilege than for another).
+    /// medical's document gives, the pilot's age, whether the day its document
+    /// gives as its end counts, the end of an exemption the medical is used
+    /// through, and the operation the privilege is for (a medical may lapse
+    /// sooner for one privilege than for another).
     ///
-    /// The host asks the authority whose privilege it is, for a held medical
-    /// that the privilege lists in its [`medicals`](Privilege::medicals),
-    /// which may be another authority's (a certificate of validation resting
-    /// on an overseas medical certificate, CASR 1998 reg 61.300, say): that
-    /// authority listed it, so it is the one that answers for it. What it
-    /// answers for a medical the privilege does not list is not specified.
+    /// The host asks the authority whose privilege it is, one of
+    /// [`privileges_for`](LicensingAuthority::privileges_for) or of
+    /// [`student_pilot_privileges`](LicensingAuthority::student_pilot_privileges).
+    ///
+    /// For one of `privileges_for`, it asks about a held medical that the
+    /// privilege lists in its [`medicals`](Privilege::medicals), which may be
+    /// another authority's (a certificate of validation resting on an overseas
+    /// medical certificate, CASR 1998 reg 61.300, say): the authority that
+    /// listed it is the one that answers for it. What it answers for a medical
+    /// the privilege does not list is not specified.
     ///
     /// To record such a medical, though, a host needs its [`MedicalTerm`], and
     /// today that comes only from the medical's own authority's
@@ -209,6 +214,13 @@ pub trait LicensingAuthority {
     /// authority's crate cannot record it, so the privilege cannot be allowed.
     /// Closing this gap is deferred to
     /// [#79](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/79).
+    ///
+    /// A student pilot's privilege lists no medicals, so for one the host may
+    /// ask about any held medical of the authority's own; what it answers for
+    /// another authority's is not specified. The answers agree with the
+    /// privilege's own results: a medical that the authority does not count
+    /// towards its medical requirement is not in force for it. The authority
+    /// keeps this, and nothing checks it.
     ///
     /// It answers false when `held` lacks a date its kind gives
     /// ([`MedicalTerm::dates`]), which nothing checks where the held medical is
@@ -218,6 +230,10 @@ pub trait LicensingAuthority {
     ///
     /// An extension is not worked out here: the host records it as the new
     /// date on the held medical.
+    ///
+    /// The last day it is in force is
+    /// [`medical_last_day_in_force`](LicensingAuthority::medical_last_day_in_force)'s,
+    /// which must agree with this.
     fn medical_in_force(
         &self,
         held: &HeldMedical,
@@ -225,6 +241,37 @@ pub trait LicensingAuthority {
         on: Date,
         date_of_birth: Date,
     ) -> bool;
+
+    /// The last day `held` is in force for the privilege `privilege`, without
+    /// a break from `on`; or, where it is not in force on `on`, the last day
+    /// before `on` that it was. A later period, after a gap, is not counted.
+    /// The inputs are [`medical_in_force`](LicensingAuthority::medical_in_force)'s,
+    /// and so are the privileges and medicals the host may ask about, a student
+    /// pilot's privilege included.
+    ///
+    /// - [`On`](Expiry::On) a day no earlier than `on`: it is in force on every
+    ///   day from `on` through that day, and not on the day after.
+    /// - `On` a day before `on`: it was in force on that day, and is on no day
+    ///   after it, through `on`.
+    /// - [`Never`](Expiry::Never): it is in force on `on` and on every later day.
+    /// - `None`: it is not in force on `on`, nor on any earlier day. Its first
+    ///   day is yet to come, it lacks a date, its dates leave no day, or the
+    ///   authority does not count it for a student pilot's privilege, say.
+    ///
+    /// "In force" is `medical_in_force`'s answer: the two must agree, which the
+    /// authority keeps and nothing checks. A host shows this day and not one of
+    /// the medical's dates: a renewal date may not count itself, and an end may
+    /// be on no document (one that turns on the pilot's age, say).
+    ///
+    /// Required, as `medical_in_force` is, so that no answer is a guess: an
+    /// authority that accepts no medical answers `None`.
+    fn medical_last_day_in_force(
+        &self,
+        held: &HeldMedical,
+        privilege: &PrivilegeId,
+        on: Date,
+        date_of_birth: Date,
+    ) -> Option<Expiry>;
 
     /// The problems with the titles under one licence of this authority's, for
     /// a holder born on `date_of_birth`, `own` being the authority's own titles
@@ -404,12 +451,26 @@ pub trait LicensingAuthority {
     /// ([`medicals`](Privilege::medicals)), as it does its requirements: it is
     /// allowed only while the pilot holds one of the medicals it lists that is
     /// in force for it ([`medical_in_force`](LicensingAuthority::medical_in_force)),
-    /// unless it lists none. While every such medical puts limits on a flight
-    /// ([`MedicalTerm::limits`], in the medical's own authority's
-    /// [`medicals`](LicensingAuthority::medicals)), it is allowed within the
-    /// medical's limits, which the host shows as text and does not evaluate.
-    /// Another pilot who stands in with a medical of their own (CASR 1998 reg
-    /// 61.465, say) is a fact of the flight, and is not considered.
+    /// unless it lists none. Another pilot who stands in with a medical of
+    /// their own (CASR 1998 reg 61.465, say) is a fact of the flight, and is
+    /// not considered.
+    ///
+    /// The medicals in force for it on the day asked about allow it, each
+    /// through its own last day
+    /// ([`medical_last_day_in_force`](LicensingAuthority::medical_last_day_in_force);
+    /// [`Expiry::Never`] is later than any date here too):
+    ///
+    /// - without limits, through the latest last day of those that have none
+    ///   ([`MedicalTerm::limits`], in the medical's own authority's
+    ///   [`medicals`](LicensingAuthority::medicals));
+    /// - from the day after that, or from the start where all have limits, only
+    ///   within limits, through the latest last day of them all. Each medical's
+    ///   limits hold only through its own last day, and a flight keeps to those
+    ///   of one medical in force on its day.
+    ///
+    /// The host shows the limits as text and does not evaluate them. A medical
+    /// that begins later may allow more, which only asking about a later day
+    /// shows.
     ///
     /// Listing a privilege here does not authorise a flight: it is what the
     /// records show, and the pilot remains responsible for checking all
@@ -454,8 +515,13 @@ pub trait LicensingAuthority {
     /// [`medical_cautions`](LicensingAuthority::medical_cautions). The
     /// authority works out every result from what it is given, the medical's
     /// included, and answers a detail that is not recorded as not met. The
-    /// host only shows them, and does not ask
-    /// [`medical_in_force`](LicensingAuthority::medical_in_force) about one.
+    /// host only shows them. It may ask
+    /// [`medical_in_force`](LicensingAuthority::medical_in_force) and
+    /// [`medical_last_day_in_force`](LicensingAuthority::medical_last_day_in_force)
+    /// about one of these privileges, to show whether a held medical is in
+    /// force and through which day, but never works out the student pilot's
+    /// status from them. Their answers agree with the results here, as
+    /// `medical_in_force` says.
     ///
     /// Listing one does not authorise a flight, even with every requirement
     /// met: the host always shows what the records cannot

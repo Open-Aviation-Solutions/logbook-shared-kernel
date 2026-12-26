@@ -177,11 +177,29 @@ impl LicensingAuthority for MadeUp {
         )]
     }
 
-    fn medical_in_force(&self, held: &HeldMedical, _: &PrivilegeId, on: Date, _: Date) -> bool {
-        held.authority == self.0
-            && held
-                .date(MedicalDate::Expiry)
-                .is_some_and(|last| on <= last)
+    /// A `national` medical doesn't count for a student pilot.
+    fn medical_in_force(
+        &self,
+        held: &HeldMedical,
+        privilege: &PrivilegeId,
+        on: Date,
+        born: Date,
+    ) -> bool {
+        let last = self.medical_last_day_in_force(held, privilege, on, born);
+        matches!(last, Some(Expiry::On(last)) if on <= last)
+    }
+    fn medical_last_day_in_force(
+        &self,
+        held: &HeldMedical,
+        privilege: &PrivilegeId,
+        _: Date,
+        _: Date,
+    ) -> Option<Expiry> {
+        let student = privilege.as_str() == "student-solo";
+        let counts = !(student && held.medical.as_str() == "national");
+        held.date(MedicalDate::Expiry)
+            .filter(|_| held.authority == self.0 && counts)
+            .map(Expiry::On)
     }
 
     fn id(&self) -> &AuthorityId {
@@ -418,6 +436,29 @@ fn each_detail_of_the_pilot_is_met_or_not_by_itself() {
     let yesterday = TODAY - Duration::days(1);
     student.medicals[0].dates = BTreeMap::from([(MedicalDate::Expiry, yesterday)]);
     assert_eq!(met(&student), expected(false, false, false));
+}
+
+#[test]
+fn a_medical_is_in_force_for_the_privilege_only_where_it_meets_its_requirement() {
+    let authority = MadeUp(id());
+    let mut student = Student::ready();
+    let yesterday = TODAY - Duration::DAY;
+    for (kind, expiry, counts) in [
+        ("medical", TODAY, true),
+        ("medical", yesterday, true),
+        ("national", TODAY, false),
+    ] {
+        student.medicals[0].medical = TermId::new(kind);
+        student.medicals[0].dates = BTreeMap::from([(MedicalDate::Expiry, expiry)]);
+        let (solo, held) = (student.solo(), &student.medicals[0]);
+        let born = student.born.unwrap();
+        let met = requirement(&solo, "medical").result.is_met();
+        assert_eq!(met, counts && expiry == TODAY, "{held:?}");
+        let in_force = authority.medical_in_force(held, &solo.id, TODAY, born);
+        assert_eq!(in_force, met, "{held:?}");
+        let last = authority.medical_last_day_in_force(held, &solo.id, TODAY, born);
+        assert_eq!(last, counts.then_some(Expiry::On(expiry)), "{held:?}");
+    }
 }
 
 #[test]

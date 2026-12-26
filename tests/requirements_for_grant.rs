@@ -192,6 +192,15 @@ impl LicensingAuthority for MadeUp {
     fn medical_in_force(&self, _: &HeldMedical, _: &PrivilegeId, _: Date, _: Date) -> bool {
         false
     }
+    fn medical_last_day_in_force(
+        &self,
+        _: &HeldMedical,
+        _: &PrivilegeId,
+        _: Date,
+        _: Date,
+    ) -> Option<Expiry> {
+        None
+    }
     fn requirements(&self) -> Vec<Requirement> {
         Vec::new()
     }
