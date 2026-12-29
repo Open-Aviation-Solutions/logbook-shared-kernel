@@ -549,8 +549,10 @@ pub trait LicensingAuthority {
     /// `medical_in_force` says.
     ///
     /// Listing one does not authorise a flight, even with every requirement
-    /// met: the host always shows what the records cannot
-    /// ([`StudentPilotPrivilege::records_cannot_show`]).
+    /// met: there is also what the records cannot show
+    /// ([`StudentPilotPrivilege::records_cannot_show`]). The host shows it
+    /// wherever it shows the requirements themselves, whether they are met or
+    /// not; a summary that leaves it out must not read as approval.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// each privilege's id is answered once, and is not the id of any
@@ -596,9 +598,11 @@ pub trait LicensingAuthority {
     /// meets nothing.
     ///
     /// Every requirement listed being met does not say that the licence will
-    /// be granted, or that a flight test may be taken: the host always shows
-    /// what the records cannot, any requirement not listed included
-    /// ([`RequirementsForGrant::records_cannot_show`]).
+    /// be granted, or that a flight test may be taken: there is also what the
+    /// records cannot show, any requirement not listed included
+    /// ([`RequirementsForGrant::records_cannot_show`]). The host shows it
+    /// wherever it shows the requirements themselves, whether they are met or
+    /// not; a summary that leaves it out must not read as approval.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// each [`RequirementsForGrant::id`] is answered once; and no

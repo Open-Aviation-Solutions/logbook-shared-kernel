@@ -57,8 +57,10 @@ impl RequirementsForGrantId {
 /// its result.
 ///
 /// Every requirement being met never says that the licence will be granted,
-/// or that the pilot may take the flight test: the host shows
-/// [`records_cannot_show`](RequirementsForGrant::records_cannot_show) too.
+/// or that the pilot may take the flight test: there is also
+/// [`records_cannot_show`](RequirementsForGrant::records_cannot_show). The
+/// host shows it wherever it shows the requirements themselves, whether they
+/// are met or not; a summary that leaves it out must not read as approval.
 ///
 /// Non-exhaustive, and built with [`RequirementsForGrant::new`], so that a
 /// field added later is not a breaking change.
@@ -82,9 +84,10 @@ pub struct RequirementsForGrant {
     /// that the applicant has met the requirements of reg 61.235(2)(a) (reg
     /// 61.235(2)(aa)), say.
     ///
-    /// The host always shows it, whether the requirements are met or not. The
-    /// authority never leaves it blank or a requirement out, which nothing
-    /// checks. The name is that of
+    /// The host shows it wherever it shows the requirements themselves,
+    /// whether they are met or not; a summary that leaves it out must not read
+    /// as approval. The authority never leaves it blank or a requirement out,
+    /// which nothing checks. The name is that of
     /// [`StudentPilotPrivilege::records_cannot_show`](super::StudentPilotPrivilege::records_cannot_show).
     pub records_cannot_show: String,
     /// The requirements that have a result, at least one, each once, in the

@@ -23,8 +23,10 @@ use crate::entry::AuthoritySpecificInformation;
 /// parts, with the result of every requirement they rest on. A part is met
 /// when every requirement it names is met
 /// ([`RequirementResult::is_met`]), as for a [`Privilege`](super::Privilege)'s.
-/// That never says the pilot may go: the host shows
-/// [`records_cannot_show`](StudentPilotPrivilege::records_cannot_show) too.
+/// That never says the pilot may go: there is also
+/// [`records_cannot_show`](StudentPilotPrivilege::records_cannot_show). The
+/// host shows it wherever it shows the requirements themselves, whether they
+/// are met or not; a summary that leaves it out must not read as approval.
 ///
 /// What a host may rely on, which the authority keeps and nothing checks:
 /// there is at least one part; every id in a part's `rests_on` is one of
@@ -43,9 +45,11 @@ pub struct StudentPilotPrivilege {
     pub regulation: &'static str,
     /// What must also hold that the records cannot show, in the authority's
     /// words: that a flight instructor approves and supervises each flight
-    /// (CASR 1998 reg 61.112(1)(c)), say. The host always shows it, whether
-    /// the requirements are met or not. The authority never leaves it blank,
-    /// which nothing checks. The name is the kernel's own, as decided on
+    /// (CASR 1998 reg 61.112(1)(c)), say. The host shows it wherever it shows
+    /// the requirements themselves, whether they are met or not; a summary
+    /// that leaves it out must not read as approval. The authority never
+    /// leaves it blank, which nothing checks. The name is the kernel's own, as
+    /// decided on
     /// [#92](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/92).
     pub records_cannot_show: String,
     /// Its parts, at least one: the kinds of solo flight an operator assesses
