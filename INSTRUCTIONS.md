@@ -45,6 +45,9 @@ wants the records without the interface):
   them to fly an aircraft (`Classification::requires`, each a
   `RatingRequirement`, met by holding any one of its terms; decided on
   [#77](https://github.com/Open-Aviation-Solutions/logbook-shared-kernel/issues/77)),
+  the class ratings that go with one title of licence (`class_ratings_for`, by
+  their ids: those its holder can be granted, not those required; none by
+  default),
   its name for the reference
   number it knows a pilot by, with help text (`reference_number`, optional,
   a `ReferenceNumberTerm`), the types of instrument approach procedure it

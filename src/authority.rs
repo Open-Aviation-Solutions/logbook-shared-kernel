@@ -114,6 +114,30 @@ pub trait LicensingAuthority {
     /// [`TermId`] that `requires` gives is one of these.
     fn ratings_and_endorsements(&self) -> Vec<Term>;
 
+    /// The class ratings that go with one title of licence: those that a
+    /// holder of `title` can be granted by holding it, by their ids. They are
+    /// in the title's category, and leave out one that needs another licence (a
+    /// multi-engine aeroplane class rating with a recreational pilot licence,
+    /// CASR 1998 reg 61.750(2), say). A host offers them when the pilot records
+    /// the title, to record one with it.
+    ///
+    /// It says what can be held, not what must be: whether the lack of one is a
+    /// problem is [`licence_problems`](LicensingAuthority::licence_problems)'s.
+    /// It answers for `title` alone, so a pilot who holds several may hold a
+    /// class rating that goes with another of them.
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// each is one of
+    /// [`ratings_and_endorsements`](LicensingAuthority::ratings_and_endorsements),
+    /// in its order and given once; and a title with no class ratings in its
+    /// category, or that the authority does not issue, answers none.
+    ///
+    /// None by default.
+    fn class_ratings_for(&self, title: &LicenceTitleId) -> Vec<TermId> {
+        let _ = title;
+        Vec::new()
+    }
+
     /// The minimum age at which each Annex 1 title is first issued, under
     /// these rules: required, so an authority states its ages even where they
     /// are Annex 1's ([`MinimumAges::default`]). A host builds the
