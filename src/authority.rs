@@ -94,7 +94,8 @@ pub trait LicensingAuthority {
 
     /// Every title of licence the authority issues, of either kind: an Annex 1
     /// title under the authority's own term for it, or one of its own. An
-    /// Annex 1 title left out is one the authority does not issue.
+    /// Annex 1 title left out is one the authority does not issue. The titles
+    /// are in the authority's order, the one in which a host offers them.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// no title is listed twice, and no two titles, Annex 1's and its own alike,
@@ -113,6 +114,30 @@ pub trait LicensingAuthority {
     /// ([`licence_titles`](LicensingAuthority::licence_titles)), and a
     /// [`TermId`] that `requires` gives is one of these.
     fn ratings_and_endorsements(&self) -> Vec<Term>;
+
+    /// The class ratings that go with one title of licence: those that a
+    /// holder of `title` can be granted by holding it, by their ids. They are
+    /// in the title's category, and leave out one that needs another licence (a
+    /// multi-engine aeroplane class rating with a recreational pilot licence,
+    /// CASR 1998 reg 61.750(2), say). A host offers them when the pilot records
+    /// the title, to record one with it.
+    ///
+    /// It says what can be held, not what must be: whether the lack of one is a
+    /// problem is [`licence_problems`](LicensingAuthority::licence_problems)'s.
+    /// It answers for `title` alone, so a pilot who holds several may hold a
+    /// class rating that goes with another of them.
+    ///
+    /// What a host may rely on, which the authority keeps and nothing checks:
+    /// each is one of
+    /// [`ratings_and_endorsements`](LicensingAuthority::ratings_and_endorsements),
+    /// in its order and given once; and a title with no class ratings in its
+    /// category, or that the authority does not issue, answers none.
+    ///
+    /// None by default.
+    fn class_ratings_for(&self, title: &LicenceTitleId) -> Vec<TermId> {
+        let _ = title;
+        Vec::new()
+    }
 
     /// The minimum age at which each Annex 1 title is first issued, under
     /// these rules: required, so an authority states its ages even where they
@@ -524,8 +549,10 @@ pub trait LicensingAuthority {
     /// `medical_in_force` says.
     ///
     /// Listing one does not authorise a flight, even with every requirement
-    /// met: the host always shows what the records cannot
-    /// ([`StudentPilotPrivilege::records_cannot_show`]).
+    /// met: there is also what the records cannot show
+    /// ([`StudentPilotPrivilege::records_cannot_show`]). The host shows it
+    /// wherever it shows the requirements themselves, whether they are met or
+    /// not; a summary that leaves it out must not read as approval.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// each privilege's id is answered once, and is not the id of any
@@ -571,9 +598,11 @@ pub trait LicensingAuthority {
     /// meets nothing.
     ///
     /// Every requirement listed being met does not say that the licence will
-    /// be granted, or that a flight test may be taken: the host always shows
-    /// what the records cannot, any requirement not listed included
-    /// ([`RequirementsForGrant::records_cannot_show`]).
+    /// be granted, or that a flight test may be taken: there is also what the
+    /// records cannot show, any requirement not listed included
+    /// ([`RequirementsForGrant::records_cannot_show`]). The host shows it
+    /// wherever it shows the requirements themselves, whether they are met or
+    /// not; a summary that leaves it out must not read as approval.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// each [`RequirementsForGrant::id`] is answered once; and no

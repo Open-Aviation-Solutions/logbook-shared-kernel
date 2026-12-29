@@ -14,8 +14,8 @@ use logbook_shared_kernel::{
 };
 use time::Date;
 
-/// An authority that leaves `licence_problems`, `medical_cautions`,
-/// `student_pilot_privileges`, `requirements_for_grant` and
+/// An authority that leaves `licence_problems`, `class_ratings_for`,
+/// `medical_cautions`, `student_pilot_privileges`, `requirements_for_grant` and
 /// `recordable_requirements` as they are.
 struct Plain(AuthorityId);
 
@@ -99,6 +99,14 @@ fn an_authority_that_does_not_override_it_has_no_problems() {
     let a: Box<dyn LicensingAuthority> = Box::new(Plain(id()));
     assert!(a
         .licence_problems(&[LicenceTitleId::National(TermId::new("own"))], &[])
+        .is_empty());
+}
+
+#[test]
+fn an_authority_that_does_not_override_it_has_no_class_ratings_for_a_title() {
+    let a: Box<dyn LicensingAuthority> = Box::new(Plain(id()));
+    assert!(a
+        .class_ratings_for(&LicenceTitleId::National(TermId::new("own")))
         .is_empty());
 }
 
