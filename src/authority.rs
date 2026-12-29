@@ -94,7 +94,8 @@ pub trait LicensingAuthority {
 
     /// Every title of licence the authority issues, of either kind: an Annex 1
     /// title under the authority's own term for it, or one of its own. An
-    /// Annex 1 title left out is one the authority does not issue.
+    /// Annex 1 title left out is one the authority does not issue. The titles
+    /// are in the authority's order, the one in which a host offers them.
     ///
     /// What a host may rely on, which the authority keeps and nothing checks:
     /// no title is listed twice, and no two titles, Annex 1's and its own alike,

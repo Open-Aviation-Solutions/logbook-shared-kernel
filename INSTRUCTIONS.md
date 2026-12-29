@@ -202,12 +202,14 @@ breaking change is fine, landed with a matching PR in each consumer.
 
 While on `0.x`, a breaking release bumps the minor version (`0.2.0`), and a
 compatible one the patch. Breaking includes a change to the API and any change
-that could alter what a consumer derives from the crate. Consumers take the
-crate by a caret range (`^0.1.0`), not pinned exactly, so that a build with
-several of them (au-casa, its sibling country crates and a logbook using them)
-has one copy of the crate and its types are the same in each; a cargo update
-then takes up patches but not a breaking release, which each consumer moves to
-in a pull request of its own (decided on
+that could alter what a consumer derives from the crate. A new trait method
+with a default that leaves existing implementations and what consumers derive
+as they were is compatible, so a patch (as 0.9.2 was, and 0.23.1 is).
+Consumers take the crate by a caret range (`^0.1.0`), not pinned exactly, so
+that a build with several of them (au-casa, its sibling country crates and a
+logbook using them) has one copy of the crate and its types are the same in
+each; a cargo update then takes up patches but not a breaking release, which
+each consumer moves to in a pull request of its own (decided on
 [au-casa#24](https://github.com/Open-Aviation-Solutions/au-casa/issues/24)).
 
 ## Releasing
